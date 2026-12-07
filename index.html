@@ -258,8 +258,9 @@ function pickVoice(){if(!VOICES.length)loadVoices();const want=S.settings.voice;
  return VOICES.slice().sort((a,b)=>score(b)-score(a))[0]||null}
 function voiceOpts(){return `<option value="">Automatic (friendly female voice)</option>`+VOICES.map(v=>`<option value="${esc(v.voiceURI)}" ${S.settings.voice===v.voiceURI?'selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}
 function say(t,force){if((!S.settings.speak&&!force)||!window.speechSynthesis||!t)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';
- u.rate=S.settings.rate||.85;u.pitch=1.3;u.volume=.9;speechSynthesis.speak(u)}catch(e){}}
-const hush=()=>{try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}};
+ u.rate=S.settings.rate||.85;u.pitch=1.3;u.volume=.9;SPK=performance.now()+Math.min(12000,600+t.length*75);u.onend=u.onerror=()=>{SPK=0};speechSynthesis.speak(u)}catch(e){}}
+let SPK=0;const speaking=()=>performance.now()<SPK;
+const hush=()=>{SPK=0;try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}};
 
 /* ---------- input: USB keyboard (MIDI), microphone, touch ---------- */
 const IN={names:[],mic:null,msg:''};
@@ -272,31 +273,51 @@ async function connectMidi(){
   acc.onstatechange=bind;bind();S.settings.midiOk=true;save();
  }catch(e){IN.msg='Keyboard access was blocked here. Use the installed app (not a preview window) and tap Allow when Chrome asks.';refreshIn()}
 }
-function acf(buf,sr){let n=buf.length,r=0;for(let i=0;i<n;i++)r+=buf[i]*buf[i];if(Math.sqrt(r/n)<.01)return -1;
+function acf(raw,sr){let n=raw.length,pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(raw[i]));if(pk<1e-5)return -1;const buf=raw.map(v=>v/pk);
  let a=0,b=n-1;for(let i=0;i<n/2;i++)if(Math.abs(buf[i])<.2){a=i;break}for(let i=1;i<n/2;i++)if(Math.abs(buf[n-i])<.2){b=n-i;break}
  const x=buf.slice(a,b);n=x.length;const c=new Float32Array(n);for(let i=0;i<n;i++)for(let j=0;j<n-i;j++)c[i]+=x[j]*x[j+i];
  let d=0;while(d<n-1&&c[d]>c[d+1])d++;let mx=-1,mp=-1;for(let i=d;i<n;i++)if(c[i]>mx){mx=c[i];mp=i}
  if(mp<1||mp>=n-1)return -1;const x1=c[mp-1],x2=c[mp],x3=c[mp+1],A=(x1+x3-2*x2)/2,B=(x3-x1)/2;return sr/(A?mp-B/(2*A):mp)}
 async function toggleMic(){
- if(IN.mic){IN.mic.stream.getTracks().forEach(t=>t.stop());cancelAnimationFrame(IN.mic.raf);IN.mic=null;IN.msg='Microphone off.';S.settings.micOn=false;save();return refreshIn()}
- try{const ac=audio(),stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-  const an=ac.createAnalyser();an.fftSize=2048;ac.createMediaStreamSource(stream).connect(an);
-  const buf=new Float32Array(an.fftSize);let env=0,pend=0,cands=[],last=0;IN.mic={stream};
-  const loop=()=>{if(!IN.mic)return;an.getFloatTimeDomainData(buf);let r=0;for(let i=0;i<buf.length;i++)r+=buf[i]*buf[i];r=Math.sqrt(r/buf.length);const now=performance.now();
-   const busy=(window.speechSynthesis&&speechSynthesis.speaking)||(L&&L.demo)||now<(IN.quiet||0);const th={low:.04,med:.02,high:.008}[S.settings.micSens]||.02;const lv=document.getElementById('lvl');if(lv)lv.style.width=Math.min(100,r/th*40)+'%';
-   if(pend>0){const f=acf(buf,ac.sampleRate);if(f>0)cands.push(f);if(--pend===0&&cands.length&&!busy){cands.sort((p,q)=>p-q);const m=Math.round(69+12*Math.log2(cands[cands.length>>1]/440));if(m>=36&&m<=96)note(m,'mic');last=now}}
-   else if(r>th&&r>env*1.7&&now-last>140){pend=4;cands=[]}
-   env=env*.8+r*.2;IN.mic.raf=requestAnimationFrame(loop)};
-  loop();S.settings.micOn=true;save();IN.msg='Listening. Play one key at a time.';refreshIn();
- }catch(e){IN.mic=null;IN.msg='The microphone was blocked here. Use the installed app and tap Allow when Chrome asks.';refreshIn()}
+ if(IN.mic){IN.mic.stream.getTracks().forEach(t=>t.stop());cancelAnimationFrame(IN.mic.raf);clearInterval(IN.mic.tick);try{IN.mic.src.disconnect();IN.mic.sink.disconnect()}catch(e){}IN.mic=null;IN.msg='Microphone off.';S.settings.micOn=false;save();return refreshIn()}
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){IN.msg='This browser cannot use the microphone here. Open the installed app, or the https:// address, in Chrome.';return refreshIn()}
+ try{const ac=audio();
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});
+  try{await ac.resume()}catch(e){}
+  const src=ac.createMediaStreamSource(stream),an=ac.createAnalyser(),sink=ac.createGain();an.fftSize=2048;sink.gain.value=0;
+  src.connect(an);an.connect(sink);sink.connect(ac.destination);
+  const track=stream.getAudioTracks()[0],buf=new Float32Array(an.fftSize);
+  let env=0,noise=.002,pend=0,cands=[],last=0,lastHz=0;
+  IN.mic={stream,src,an,sink,track};
+  const step=()=>{if(!IN.mic)return;IN.mic.lastStep=performance.now();an.getFloatTimeDomainData(buf);let r=0;for(let i=0;i<buf.length;i++)r+=buf[i]*buf[i];r=Math.sqrt(r/buf.length);const now=performance.now();
+   noise=r<noise?noise*.9+r*.1:noise*.998+r*.002;
+   const base={low:.02,med:.006,high:.0025}[S.settings.micSens]||.006,th=Math.max(base,noise*3);
+   const busy=speaking()||(L&&L.demo)||now<(IN.quiet||0);
+   const lv=document.getElementById('lvl');if(lv)lv.style.width=Math.min(100,r/th*40)+'%';
+   if(pend>0){const f=acf(buf,ac.sampleRate);if(f>0&&f<2100)cands.push(f);if(--pend===0){if(cands.length&&!busy){cands.sort((p,q)=>p-q);lastHz=cands[cands.length>>1];const m=Math.round(69+12*Math.log2(lastHz/440));if(m>=36&&m<=96)note(m,'mic')}last=now}}
+   else if(r>th&&r>env*1.6&&now-last>140){pend=4;cands=[]}
+   env=env*.8+r*.2;
+   const dg=document.getElementById('micdiag');if(dg&&now-(IN.mic.dgt||0)>250){IN.mic.dgt=now;dg.textContent=`Mic: ${track.label||'default'}${track.muted?' (muted by the system!)':''} · level ${(r*1000).toFixed(1)} · noise ${(noise*1000).toFixed(1)} · trigger ${(th*1000).toFixed(1)}${lastHz?' · last pitch '+Math.round(lastHz)+' Hz':''}`}};
+  const loop=()=>{if(!IN.mic)return;step();IN.mic.raf=requestAnimationFrame(loop)};
+  loop();
+  IN.mic.tick=setInterval(()=>{if(IN.mic&&document.hidden===false&&performance.now()-(IN.mic.lastStep||0)>200)step()},50);
+  track.onended=()=>{if(IN.mic){IN.mic=null;IN.msg='The microphone was disconnected. Tap Use microphone to start it again.';refreshIn()}};
+  S.settings.micOn=true;save();IN.msg='Listening. Play one key at a time.';refreshIn();
+ }catch(e){IN.mic=null;const n=e&&e.name;
+  IN.msg=n==='NotAllowedError'||n==='SecurityError'?'Microphone permission is blocked. Tap the lock or tune icon next to the address (or open App info for the installed app), set Microphone to Allow, then try again.'
+   :n==='NotFoundError'||n==='OverconstrainedError'?'No microphone was found. Check that this device has a working mic and that it is turned on.'
+   :n==='NotReadableError'||n==='AbortError'?'The microphone is busy or turned off by the system. Close other apps that use the mic (video calls, recorders), check the ChromeOS quick settings mic toggle, then try again.'
+   :'The microphone could not start ('+(n||'unknown error')+'). Try again, or restart Chrome.';
+  refreshIn()}
 }
 function refreshIn(){document.querySelectorAll('.conn').forEach(b=>{b.textContent=inLabel();b.classList.toggle('on',!!(IN.names.length||IN.mic))});
  const ov=$('#ov');if(!ov.hidden&&ov.dataset.kind==='conn')connOv();if(view==='grownups'&&parentOK){const cp=$('#connbox');if(cp)cp.innerHTML=connPanel()}}
 function connPanel(){return `<h2>Your keyboard</h2><p class="st ${IN.names.length||IN.mic?'on':''}">${esc(IN.msg||inLabel())}</p>
  <div class="acts"><button class="btn go" data-act="mic">${IN.mic?'Stop microphone':'Use microphone'}</button><button class="btn" data-act="midi">Connect USB keyboard</button></div>
  <p>Last key heard: <b id="heard">none yet</b></p>
+ <p class="soft" id="micdiag" style="font-size:14px"></p>
  <p>Mic level: <span style="display:inline-block;width:160px;height:12px;border-radius:8px;background:var(--line);vertical-align:middle;overflow:hidden"><b id="lvl" style="display:block;height:100%;width:0;background:var(--good)"></b></span></p>
- <label class="tog"><span>Microphone sensitivity</span><select data-set="micSens">${[['low','Low (noisy room)'],['med','Medium'],['high','High (quiet keyboard)']].map(([v,t])=>`<option value="${v}" ${S.settings.micSens===v?'selected':''}>${t}</option>`).join('')}</select></label>
+ <label class="tog"><span>Microphone sensitivity</span><select data-set="micSens">${[['low','Low (noisy room)'],['med','Medium (recommended)'],['high','High (keyboard far away or quiet)']].map(([v,t])=>`<option value="${v}" ${S.settings.micSens===v?'selected':''}>${t}</option>`).join('')}</select></label>
  <h3>Alesis Talent 61 MKII: use the microphone</h3>
  <ol class="help"><li>This keyboard has no USB or MIDI port, so the app listens to it through the tablet's microphone.</li><li>Stand the tablet on the keyboard's music rest, close to the speakers. Unplug the headphones, because they mute the speakers.</li><li>Pick a piano sound, set the volume to about halfway, and turn off rhythms, accompaniment and the demo song.</li><li>Tap <b>Use microphone</b>, then <b>Allow</b>. Play a key and check that its name shows above and the green level bar jumps.</li><li>Play one key at a time and lift your finger before the next one. A quiet room helps.</li></ol>
  <p class="soft">If notes are missed, raise the sensitivity. If notes appear on their own, lower it. The keyboard turns itself off after 5 minutes without play, so press any key to wake it.</p>
