@@ -119,6 +119,10 @@ h1{font-size:clamp(30px,4.5vw,46px)}h2{font-size:24px}h3{font-size:20px}
 .ch.sel{border-color:var(--brand)}
 .res .tog{flex-direction:row;align-items:center}
 .res textarea{width:100%;height:140px;font-size:13px;user-select:text;-webkit-user-select:text}
+.warn{background:color-mix(in srgb,var(--bad) 12%,var(--card));border:2px solid var(--bad);border-radius:16px;padding:12px 16px;margin:6px 0}
+.warn a{color:var(--brand);font-weight:600;overflow-wrap:anywhere}
+.banner{display:block;width:100%;text-align:left;background:color-mix(in srgb,var(--brand) 12%,var(--card));border:2px solid var(--brand);border-radius:18px;padding:14px 18px;margin-bottom:18px;font-size:18px}
+.banner.bad{background:color-mix(in srgb,var(--bad) 12%,var(--card));border-color:var(--bad)}
 .mtest{border-top:2px solid var(--line);margin-top:14px;padding-top:14px;display:flex;flex-direction:column;gap:10px}
 .meter{position:relative;height:30px;border-radius:15px;background:var(--line);overflow:hidden}
 .meter b{position:absolute;left:0;top:0;bottom:0;width:0;background:#8fa3c0;transition:width .05s}
@@ -292,6 +296,7 @@ function acf(raw,sr){let n=raw.length,pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Ma
  if(mp<1||mp>=n-1)return -1;const x1=c[mp-1],x2=c[mp],x3=c[mp+1],A=(x1+x3-2*x2)/2,B=(x3-x1)/2;return sr/(A?mp-B/(2*A):mp)}
 async function toggleMic(){
  if(IN.mic){IN.mic.stream.getTracks().forEach(t=>t.stop());cancelAnimationFrame(IN.mic.raf);clearInterval(IN.mic.tick);try{IN.mic.src.disconnect();IN.mic.sink.disconnect()}catch(e){}IN.mic=null;IN.msg='Microphone off.';S.settings.micOn=false;save();return refreshIn()}
+ if(EMBED){IN.msg='The microphone is blocked in this preview window.';return refreshIn()}
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){IN.msg='This browser cannot use the microphone here. Open the installed app, or the https:// address, in Chrome.';return refreshIn()}
  try{const ac=audio();
   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});
@@ -314,9 +319,9 @@ async function toggleMic(){
   loop();
   IN.mic.tick=setInterval(()=>{if(IN.mic&&document.hidden===false&&performance.now()-(IN.mic.lastStep||0)>200)step()},50);
   track.onended=()=>{if(IN.mic){IN.mic=null;IN.msg='The microphone was disconnected. Tap Use microphone to start it again.';refreshIn()}};
-  S.settings.micOn=true;save();IN.msg='Listening. Play one key at a time.';refreshIn();
- }catch(e){IN.mic=null;const n=e&&e.name;
-  IN.msg=n==='NotAllowedError'||n==='SecurityError'?'Microphone permission is blocked. Tap the lock or tune icon next to the address (or open App info for the installed app), set Microphone to Allow, then try again.'
+  IN.sysBlock=false;IN.perm='granted';S.settings.micOn=true;save();IN.msg='Listening. Play one key at a time.';refreshIn();
+ }catch(e){IN.mic=null;const n=e&&e.name;IN.sysBlock=n==='NotAllowedError'&&/system/i.test(e.message||'');if(n==='NotAllowedError'&&!IN.sysBlock)IN.perm='denied';
+  IN.msg=n==='NotAllowedError'||n==='SecurityError'?'The microphone is blocked. Follow the steps below to allow it.'
    :n==='NotFoundError'||n==='OverconstrainedError'?'No microphone was found. Check that this device has a working mic and that it is turned on.'
    :n==='NotReadableError'||n==='AbortError'?'The microphone is busy or turned off by the system. Close other apps that use the mic (video calls, recorders), check the ChromeOS quick settings mic toggle, then try again.'
    :'The microphone could not start ('+(n||'unknown error')+'). Try again, or restart Chrome.';
@@ -324,6 +329,23 @@ async function toggleMic(){
 }
 function refreshIn(){document.querySelectorAll('.conn').forEach(b=>{b.textContent=inLabel();b.classList.toggle('on',!!(IN.names.length||IN.mic))});
  const ov=$('#ov');if(!ov.hidden&&ov.dataset.kind==='conn')connOv();if(view==='grownups'&&parentOK){const cp=$('#connbox');if(cp)cp.innerHTML=connPanel()}}
+const APPURL='https://nischalrana.github.io/key-steps-piano/';
+const EMBED=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+const UA=navigator.userAgent,CROS=/CrOS/.test(UA),ANDROID=/Android/.test(UA);
+IN.perm='unknown';
+(async()=>{try{const p=await navigator.permissions.query({name:'microphone'});IN.perm=p.state;
+ p.onchange=()=>{IN.perm=p.state;if(p.state==='granted'&&S.settings.micOn&&!IN.mic&&cur)toggleMic();refreshIn();if(view==='home')render()};refreshIn()}catch(e){}})();
+const micBlocked=()=>EMBED||!window.isSecureContext||IN.perm==='denied'||IN.sysBlock;
+function micHelp(){
+ if(EMBED)return `<div class="warn"><b>The microphone can't work in this preview window.</b> Chrome always blocks the mic for apps shown inside another page. <a href="${APPURL}" target="_blank" rel="noopener">Open Key Steps in Chrome</a> (${APPURL}), or use the installed app.</div>`;
+ if(!window.isSecureContext)return `<div class="warn"><b>Chrome only allows the microphone on secure (https) pages.</b> Open <a href="${APPURL}">${APPURL}</a> instead.</div>`;
+ if(IN.sysBlock)return `<div class="warn"><b>The device itself is blocking the microphone.</b><ol class="help">${CROS?'<li>Open ChromeOS <b>Settings → Security and privacy → Privacy controls</b> and turn <b>Microphone access</b> on.</li><li>Open Quick Settings (bottom-right clock) and make sure the mic isn\'t muted.</li>':ANDROID?'<li>Open Android <b>Settings → Apps → Chrome → Permissions → Microphone</b> and choose <b>Allow</b>.</li><li>Pull down Quick Settings and make sure <b>Microphone access</b> is on.</li>':'<li>Check the computer\'s privacy settings allow Chrome to use the microphone.</li>'}<li>Come back here and tap <b>Use microphone</b>.</li></ol></div>`;
+ if(IN.perm==='denied')return `<div class="warn"><b>Chrome has blocked the microphone for Key Steps.</b> Chrome won't ask again by itself, so you need to allow it once:<ol class="help">${ANDROID?
+  '<li>In Chrome, tap <b>⋮ → Settings → Site settings → Microphone</b>.</li><li>Find <b>nischalrana.github.io</b> (under Blocked) and set it to <b>Allow</b>.</li><li>Installed app: long-press the Key Steps icon → <b>App info → Permissions → Microphone → Allow</b>.</li>':
+  '<li>Click the <b>tune icon</b> (or lock) at the left end of the address bar. In the installed app, click the <b>⋮</b> at the top, then <b>App info</b>.</li><li>Turn <b>Microphone</b> on (or set it to <b>Allow</b>).</li>'}<li>Reload the app, then tap <b>Use microphone</b>.</li></ol></div>`;
+ if(IN.perm==='prompt'&&!IN.mic)return `<p class="soft">When you tap <b>Use microphone</b>, Chrome will ask for permission. Choose <b>Allow</b> (or <b>Allow on every visit</b>).</p>`;
+ if(IN.perm==='granted')return `<p class="soft">Microphone permission: allowed ✓</p>`;
+ return ''}
 const TMIN=1,TMAX=50;
 const trigPos=()=>Math.round(Math.log(TMAX/Math.min(TMAX,Math.max(TMIN,S.settings.micTrig||6)))/Math.log(TMAX/TMIN)*100);
 const posTrig=p=>TMAX*Math.pow(TMIN/TMAX,p/100);
@@ -348,7 +370,7 @@ async function autoCal(){if(IN.cal)return;if(!IN.mic){await toggleMic();if(!IN.m
    if(p<Math.max(nmax*2.2,.0015)){calMsg('The keys were too quiet to tell apart from the room. Turn the keyboard volume up, move the tablet closer to its speakers, then try again.');return}
    const t=Math.min(Math.max(Math.sqrt(nmax*p),nmax*1.8),p*.45);setTrig(t*1000,true);
    calMsg('Done! Sensitivity set to '+trigPos()+'%. Now tap "Test C D E F G" to check.')}},30)}
-function connPanel(){return `<h2>Your keyboard</h2><p class="st ${IN.names.length||IN.mic?'on':''}">${esc(IN.msg||inLabel())}</p>
+function connPanel(){return `<h2>Your keyboard</h2><p class="st ${IN.names.length||IN.mic?'on':''}">${esc(IN.msg||inLabel())}</p>${micHelp()}
  <div class="acts"><button class="btn go" data-act="mic">${IN.mic?'Stop microphone':'Use microphone'}</button><button class="btn" data-act="midi">Connect USB keyboard</button></div>
  <p>Last key heard: <b id="heard">none yet</b></p>
  <p class="soft" id="micdiag" style="font-size:14px"></p>
@@ -438,7 +460,7 @@ function profilesV(){return `<main class="band"><div class="hero"><div><h1>Key S
 function topbar(){const t=cur.days[today()]||0,g=S.settings.goal*60;return `<header class="top"><button class="me" data-act="switch" aria-label="Switch player"><span class="av" style="background:${esc(cur.color)}">${esc(cur.avatar)}</span><b>${esc(cur.name)}</b></button>
  <div class="goal" id="goal"><span>Today: ${fmt(t)} of ${S.settings.goal} min</span><i><b style="width:${Math.min(100,t/g*100)}%"></b></i></div>
  <span class="pill">${totalStars(cur)} ★</span><span class="pill">${streak(cur)}-day streak</span><button class="pill conn ${IN.names.length||IN.mic?'on':''}" data-act="conn">${inLabel()}</button></header>`}
-function homeV(){const nx=nextUp();return topbar()+`<main class="band"><div class="homehead"><h1>${nx?'Next step: '+esc(nx.t):'Every lesson done!'}</h1><div class="acts">${nx?`<button class="btn go big" data-act="open" data-id="${nx.id}">Start</button>`:''}<button class="btn" data-act="nav" data-v="free">Free play</button><button class="btn" data-act="nav" data-v="stickers">Stickers ${cur.stickers.length}</button></div></div>
+function homeV(){const nx=nextUp();const ban=(!IN.mic&&!IN.names.length)?(micBlocked()?`<button class="banner bad" data-act="conn"><b>The microphone is blocked</b>, so the app can't hear your piano. Tap here to fix it.</button>`:`<button class="banner" data-act="conn"><b>Playing on a real piano?</b> Tap here to turn on the microphone so the app can hear you.</button>`):'';return topbar()+`<main class="band">${ban}<div class="homehead"><h1>${nx?'Next step: '+esc(nx.t):'Every lesson done!'}</h1><div class="acts">${nx?`<button class="btn go big" data-act="open" data-id="${nx.id}">Start</button>`:''}<button class="btn" data-act="nav" data-v="free">Free play</button><button class="btn" data-act="nav" data-v="stickers">Stickers ${cur.stickers.length}</button></div></div>
  ${U.map((u,i)=>`<section class="unit"><h2><span class="num">${i+1}</span>${esc(u.title)}${unitDone(u)?` <span class="badge">${esc(u.badge)}</span>`:''}</h2><div class="stones">${u.lessons.map(l=>{const ok=unlocked(l);return `<button class="stone ${nx===l?'next':''}" data-act="open" data-id="${l.id}" ${ok?'':'disabled'}><b>${esc(l.t)}</b><small>${l.song?'Song · ':''}${l.find?'Find the keys':l.hand==='L'?'Left hand':'Right hand'}</small>${ok?starStr(starsOf(l.id)):'<small>Locked</small>'}</button>`}).join('')}</div></section>`).join('')}</main>`}
 function freeV(){return topbar()+`<main class="free"><div class="freehead"><button class="btn" data-act="nav" data-v="home">Back</button><p class="bignote" id="bn">Play any key!</p><div class="trail" id="trail"></div></div><div class="spacer"></div><div class="kbwrap ${S.settings.labels?'':'nolab'}">${kbHTML()}</div></main>`}
 const trail=[];
@@ -491,8 +513,8 @@ function newPlayer(){const i=S.profiles.length;showOv(`<form class="res" id="npf
  <div class="acts"><button type="button" class="btn" data-act="closeov">Cancel</button><button class="btn go">Save</button></div></form>`,'np')}
 
 const ACT={
- pick:b=>{cur=S.profiles.find(p=>p.id===b.dataset.id);audio();if(S.settings.midiOk&&!IN.acc)connectMidi();if(S.settings.micOn&&!IN.mic)toggleMic();go('home')},
- newp:newPlayer, closeov:hideOv, switch:()=>go('profiles'), nav:b=>go(b.dataset.v), back:()=>go(cur?'home':'profiles'),
+ pick:b=>{cur=S.profiles.find(p=>p.id===b.dataset.id);audio();if(IN.perm==='granted'&&!IN.mic&&!IN.names.length&&!EMBED)S.settings.micOn=true;if(S.settings.midiOk&&!IN.acc)connectMidi();if(S.settings.micOn&&!IN.mic)toggleMic();go('home')},
+ newp:newPlayer, closeov:()=>{const k=$('#ov').dataset.kind;hideOv();if(k==='conn'&&view==='home')render()}, switch:()=>go('profiles'), nav:b=>go(b.dataset.v), back:()=>go(cur?'home':'profiles'),
  choose:b=>{b.parentElement.querySelectorAll('.ch').forEach(x=>x.classList.toggle('sel',x===b))},
  open:b=>openLesson(b.dataset.id), begin, listen:demo,
  restart:()=>{if(!L)return;stopDemo();const l=L.les;hideOv();L={les:l,items:buildItems(l),i:0,first:true,ok:0,miss:0,done:false,demo:false,started:true};render();if(l.find)say(L.items[0].say)},
