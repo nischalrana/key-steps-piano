@@ -119,6 +119,17 @@ h1{font-size:clamp(30px,4.5vw,46px)}h2{font-size:24px}h3{font-size:20px}
 .ch.sel{border-color:var(--brand)}
 .res .tog{flex-direction:row;align-items:center}
 .res textarea{width:100%;height:140px;font-size:13px;user-select:text;-webkit-user-select:text}
+.mtest{border-top:2px solid var(--line);margin-top:14px;padding-top:14px;display:flex;flex-direction:column;gap:10px}
+.meter{position:relative;height:30px;border-radius:15px;background:var(--line);overflow:hidden}
+.meter b{position:absolute;left:0;top:0;bottom:0;width:0;background:#8fa3c0;transition:width .05s}
+.meter i{position:absolute;top:0;bottom:0;width:3px;background:var(--ink);opacity:.45}
+#mnz{position:absolute;top:0;bottom:0;width:4px;background:var(--soft)}
+#mtr{position:absolute;top:0;bottom:0;width:5px;background:var(--bad)}
+.mlab{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);margin-top:-6px}
+.mrow{display:flex;flex-wrap:wrap;gap:10px}
+.mchip{display:flex;flex-direction:column;align-items:center;min-width:76px;padding:8px 10px;border-radius:16px;border:3px solid var(--line);font-weight:700;font-size:22px;color:var(--c)}
+.mchip small{font-size:13px;color:var(--soft);font-weight:500}
+.mchip.ok{border-color:var(--good)}.mchip.no{border-color:var(--bad)}
 .help{padding-left:22px;margin:0}.help li{margin-bottom:6px}
 .st{font-weight:600;margin:0}.st.on{color:var(--good)}
 .stk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:12px;margin-top:16px}
@@ -223,8 +234,9 @@ const PCOL=['#2a9df4','#e8443a','#35a84a','#f28c28','#7b5cd6','#d9479a'];
 const STK=['🐢','🦊','🐸','🦁','🐙','🦄','🐝','🦋','🐬','🦉','🐳','🦖','🐧','🦒','🐞','🐨','🦜','🐠','🦔','🐯','🌈','🚀','🎈','🌟'];
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!Array.isArray(S.profiles))S={profiles:[],settings:{}};
-const DEF={voice:'',rate:.85,speak:true,labels:true,strict:false,unlockAll:false,goal:10,midiOk:false,micOn:false,micSens:'med'};
+const DEF={voice:'',rate:.85,speak:true,labels:true,strict:false,unlockAll:false,goal:10,midiOk:false,micOn:false,micTrig:6};
 S.settings=Object.assign({},DEF,S.settings);
+if(S.settings.micSens){S.settings.micTrig={low:20,med:6,high:2.5}[S.settings.micSens]||6;delete S.settings.micSens}
 const fix=p=>{for(const k of ['prog','days','miss'])p[k]=p[k]||{};for(const k of ['stickers','badges','log'])p[k]=p[k]||[];return p};
 S.profiles.forEach(fix);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -291,7 +303,7 @@ async function toggleMic(){
   IN.mic={stream,src,an,sink,track};
   const step=()=>{if(!IN.mic)return;IN.mic.lastStep=performance.now();an.getFloatTimeDomainData(buf);let r=0;for(let i=0;i<buf.length;i++)r+=buf[i]*buf[i];r=Math.sqrt(r/buf.length);const now=performance.now();
    noise=r<noise?noise*.9+r*.1:noise*.998+r*.002;
-   const base={low:.02,med:.006,high:.0025}[S.settings.micSens]||.006,th=Math.max(base,noise*3);
+   const base=(S.settings.micTrig||6)/1000,th=Math.max(base,noise*2.5);IN.lvl=r;IN.noise=noise;IN.th=th;IN.pk=Math.max(r,(IN.pk||0)*.97);meter();
    const busy=speaking()||(L&&L.demo)||now<(IN.quiet||0);
    const lv=document.getElementById('lvl');if(lv)lv.style.width=Math.min(100,r/th*40)+'%';
    if(pend>0){const f=acf(buf,ac.sampleRate);if(f>0&&f<2100)cands.push(f);if(--pend===0){if(cands.length&&!busy){cands.sort((p,q)=>p-q);lastHz=cands[cands.length>>1];const m=Math.round(69+12*Math.log2(lastHz/440));if(m>=36&&m<=96)note(m,'mic')}last=now}}
@@ -312,15 +324,45 @@ async function toggleMic(){
 }
 function refreshIn(){document.querySelectorAll('.conn').forEach(b=>{b.textContent=inLabel();b.classList.toggle('on',!!(IN.names.length||IN.mic))});
  const ov=$('#ov');if(!ov.hidden&&ov.dataset.kind==='conn')connOv();if(view==='grownups'&&parentOK){const cp=$('#connbox');if(cp)cp.innerHTML=connPanel()}}
+const TMIN=1,TMAX=50;
+const trigPos=()=>Math.round(Math.log(TMAX/Math.min(TMAX,Math.max(TMIN,S.settings.micTrig||6)))/Math.log(TMAX/TMIN)*100);
+const posTrig=p=>TMAX*Math.pow(TMIN/TMAX,p/100);
+const mpos=x=>Math.max(0,Math.min(100,(Math.log10(Math.max(x,1e-4))+3.5)/(Math.log10(.25)+3.5)*100));
+function meter(){const lv=document.getElementById('mlv');if(!lv)return;const over=IN.lvl>=IN.th;
+ lv.style.width=mpos(IN.lvl)+'%';lv.style.background=over?'var(--good)':'#8fa3c0';
+ document.getElementById('mpk').style.left=mpos(IN.pk)+'%';document.getElementById('mnz').style.left=mpos(IN.noise)+'%';document.getElementById('mtr').style.left=mpos(IN.th)+'%'}
+const TEST=[60,62,64,65,67];
+function testRow(){if(!IN.test)return '';const g=IN.test.got;
+ return TEST.map((t,k)=>{const h=g[k];return `<span class="mchip ${h==null?'':h%12===t%12?'ok':'no'}" style="--c:${col(t)}">${nm(t)}<small>${h==null?'waiting':h%12===t%12?'heard ✓':'heard '+nm(h)}</small></span>`}).join('')+
+ (g.length>=TEST.length?`<p class="big2" style="font-size:18px;width:100%">${g.every((h,k)=>h%12===TEST[k]%12)?'Perfect! The microphone is set up well.':'Some notes were misheard. Try Auto-adjust, move the tablet closer to the speakers, or play each key once, firmly.'}</p>`:'')}
+function testNote(m){if(!IN.test||IN.test.got.length>=TEST.length)return;IN.test.got.push(m);const r=document.getElementById('mtestrow');if(r)r.innerHTML=testRow()}
+function calMsg(t){IN.calMsg=t;const e=document.getElementById('calmsg');if(e)e.textContent=t}
+function setTrig(v,quiet){S.settings.micTrig=Math.round(Math.min(TMAX,Math.max(TMIN,v))*10)/10;save();const p=trigPos(),r=document.getElementById('trig'),l=document.getElementById('trigl');if(r)r.value=p;if(l)l.textContent=p+'%';if(!quiet)calMsg('')}
+async function autoCal(){if(IN.cal)return;if(!IN.mic){await toggleMic();if(!IN.mic)return}
+ IN.cal=true;let nmax=0;const peaks=[],t0=performance.now();calMsg('Step 1 of 2: stay quiet for 3 seconds…');
+ const iv=setInterval(()=>{const r=IN.lvl||0,el=performance.now()-t0;
+  if(el<3000)nmax=Math.max(nmax,r);
+  else if(el<9000){if(!peaks.length)calMsg('Step 2 of 2: now play any key firmly, 4 or 5 times, one at a time…');peaks.push(r)}
+  else{clearInterval(iv);IN.cal=false;peaks.sort((a,b)=>b-a);const p=peaks[Math.floor(peaks.length*.04)]||0;
+   if(p<Math.max(nmax*2.2,.0015)){calMsg('The keys were too quiet to tell apart from the room. Turn the keyboard volume up, move the tablet closer to its speakers, then try again.');return}
+   const t=Math.min(Math.max(Math.sqrt(nmax*p),nmax*1.8),p*.45);setTrig(t*1000,true);
+   calMsg('Done! Sensitivity set to '+trigPos()+'%. Now tap "Test C D E F G" to check.')}},30)}
 function connPanel(){return `<h2>Your keyboard</h2><p class="st ${IN.names.length||IN.mic?'on':''}">${esc(IN.msg||inLabel())}</p>
  <div class="acts"><button class="btn go" data-act="mic">${IN.mic?'Stop microphone':'Use microphone'}</button><button class="btn" data-act="midi">Connect USB keyboard</button></div>
  <p>Last key heard: <b id="heard">none yet</b></p>
  <p class="soft" id="micdiag" style="font-size:14px"></p>
- <p>Mic level: <span style="display:inline-block;width:160px;height:12px;border-radius:8px;background:var(--line);vertical-align:middle;overflow:hidden"><b id="lvl" style="display:block;height:100%;width:0;background:var(--good)"></b></span></p>
- <label class="tog"><span>Microphone sensitivity</span><select data-set="micSens">${[['low','Low (noisy room)'],['med','Medium (recommended)'],['high','High (keyboard far away or quiet)']].map(([v,t])=>`<option value="${v}" ${S.settings.micSens===v?'selected':''}>${t}</option>`).join('')}</select></label>
- <h3>Alesis Talent 61 MKII: use the microphone</h3>
+ <div class="mtest"><h3>Microphone tester</h3>
+ <p class="soft">The bar shows what the mic hears. The <b style="color:var(--soft)">grey line</b> is the room's background noise and the <b style="color:var(--bad)">red line</b> is the trigger. Silence should stay left of the red line, and every key press should jump past it.</p>
+ <div class="meter" aria-hidden="true"><b id="mlv"></b><i id="mpk"></i><span id="mnz"></span><span id="mtr"></span></div>
+ <div class="mlab"><span>Silent</span><span>Loud</span></div>
+ ${IN.mic?'':'<p class="hintt">Tap <b>Use microphone</b> above to start the tester.</p>'}
+ <label class="tog"><span>Sensitivity: <b id="trigl">${trigPos()}%</b><br><small class="soft">Less sensitive ← → more sensitive</small></span><input type="range" id="trig" min="0" max="100" step="1" value="${trigPos()}" aria-label="Microphone sensitivity" style="width:min(320px,50%)"></label>
+ <div class="acts"><button class="btn go" data-act="autocal">Auto-adjust</button><button class="btn" data-act="mtest">Test C D E F G</button><button class="btn" data-act="trigreset">Reset to default</button></div>
+ <p id="calmsg" class="big2" style="font-size:18px" aria-live="polite">${esc(IN.calMsg||'')}</p>
+ <div id="mtestrow" class="mrow">${testRow()}</div></div>
+ <h3 class="mt">Alesis Talent 61 MKII: use the microphone</h3>
  <ol class="help"><li>This keyboard has no USB or MIDI port, so the app listens to it through the tablet's microphone.</li><li>Stand the tablet on the keyboard's music rest, close to the speakers. Unplug the headphones, because they mute the speakers.</li><li>Pick a piano sound, set the volume to about halfway, and turn off rhythms, accompaniment and the demo song.</li><li>Tap <b>Use microphone</b>, then <b>Allow</b>. Play a key and check that its name shows above and the green level bar jumps.</li><li>Play one key at a time and lift your finger before the next one. A quiet room helps.</li></ol>
- <p class="soft">If notes are missed, raise the sensitivity. If notes appear on their own, lower it. The keyboard turns itself off after 5 minutes without play, so press any key to wake it.</p>
+ <p class="soft">Use the Microphone tester to set it up: tap Auto-adjust, then Test C D E F G. The keyboard turns itself off after 5 minutes without play, so press any key to wake it.</p>
  <p class="soft">Keyboards with a USB port (USB-MIDI) can connect with a cable instead: tap <b>Connect USB keyboard</b>.</p>`}
 function connOv(){showOv(`<div class="res wide">${connPanel()}<div class="acts"><button class="btn go" data-act="closeov">Done</button></div></div>`,'conn')}
 
@@ -338,7 +380,7 @@ function handSVG(h,f,c){const R=h!=='L',xs=[14,50,80,110,138],tops=[78,30,18,28,
 
 /* ---------- note handling ---------- */
 function match(it,m,strict,mic){if(it.pcs)return it.pcs.includes(m%12);const t=it.midi??it.m;return strict?(m===t||(mic&&Math.abs(m-t)===12)):m%12===t%12}
-function note(m,src){lastAct=Date.now();flash(m,'down');const h=$('#heard');if(h)h.textContent=nm(m)+(Math.floor(m/12)-1);
+function note(m,src){lastAct=Date.now();flash(m,'down');const h=$('#heard');if(h)h.textContent=nm(m)+(Math.floor(m/12)-1);testNote(m);
  if(view==='free')return freeNote(m);
  if(view!=='lesson'||!L||L.done||L.demo||!L.started||L.i>=L.items.length)return;
  const it=L.items[L.i],strict=!!(L.les.strict||S.settings.strict);
@@ -454,7 +496,8 @@ const ACT={
  open:b=>openLesson(b.dataset.id), begin, listen:demo,
  restart:()=>{if(!L)return;stopDemo();const l=L.les;hideOv();L={les:l,items:buildItems(l),i:0,first:true,ok:0,miss:0,done:false,demo:false,started:true};render();if(l.find)say(L.items[0].say)},
  sayagain:()=>{if(!L)return;const it=L.items[L.i];if(!L.started)return say(L.les.intro);say(it&&it.m!=null?'Finger '+it.f+'. Note '+nm(it.m)+'.':it?it.say:'')},
- tryvoice:()=>say('Hi there! I\'m so happy you\'re here. Let\'s play the piano together!',true),conn:connOv, midi:connectMidi, mic:toggleMic,
+ tryvoice:()=>say('Hi there! I\'m so happy you\'re here. Let\'s play the piano together!',true),conn:connOv, midi:connectMidi, mic:toggleMic, autocal:autoCal, trigreset:()=>{setTrig(6);calMsg('Back to the default sensitivity.')},
+ mtest:()=>{IN.test={got:[]};const r=document.getElementById('mtestrow');if(r)r.innerHTML=testRow();calMsg(IN.mic?'Play C, D, E, F, G slowly, one at a time.':'Tap Use microphone first, then play C, D, E, F, G.')},
  psel:b=>{pSel=b.dataset.id;render()},
  delp:b=>{const p=S.profiles.find(x=>x.id===b.dataset.id);if(p)showOv(`<div class="res"><h2>Delete ${esc(p.name)}?</h2><p>All of ${esc(p.name)}'s stars, stickers and practice history will be removed from this tablet.</p><div class="acts"><button class="btn" data-act="closeov">Keep</button><button class="btn go" style="background:var(--bad);border-color:var(--bad)" data-act="delp2" data-id="${esc(p.id)}">Delete</button></div></div>`)},
  delp2:b=>{S.profiles=S.profiles.filter(x=>x.id!==b.dataset.id);if(cur&&cur.id===b.dataset.id)cur=null;pSel=null;save();hideOv();render()},
@@ -469,8 +512,9 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
  if(f.id==='npf'){const name=$('#npn').value.trim();if(!name)return;const av=f.querySelector('[data-g=av] .sel'),c=f.querySelector('[data-g=col] .sel');
   const p=fix({id:Date.now().toString(36)+rnd(999),name,avatar:av?av.dataset.v:AVS[0],color:c?c.dataset.v:PCOL[0],created:today()});S.profiles.push(p);save();hideOv();render()}
  if(f.id==='gf'){if(+$('#ga').value===gate.a*gate.b){parentOK=true;gate=null;pSel=cur?cur.id:null;render()}else{gate={a:3+rnd(7),b:4+rnd(6)};render();$('#gm').textContent='Not quite. Try this one.'}}});
+document.addEventListener('input',e=>{if(e.target.id==='trig')setTrig(posTrig(+e.target.value))});
 document.addEventListener('change',e=>{const t=e.target;
- if(t.dataset.set){S.settings[t.dataset.set]=t.type==='checkbox'?t.checked:['micSens','voice'].includes(t.dataset.set)?t.value:+t.value;save();if(['voice','rate'].includes(t.dataset.set))say('Hi there! Let\'s play the piano together!',true)}
+ if(t.dataset.set){S.settings[t.dataset.set]=t.type==='checkbox'?t.checked:['voice'].includes(t.dataset.set)?t.value:+t.value;save();if(['voice','rate'].includes(t.dataset.set))say('Hi there! Let\'s play the piano together!',true)}
  if(t.id==='imp'&&t.files[0]){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.profiles))throw 0;pendingImport=d;
   showOv(`<div class="res"><h2>Restore backup?</h2><p>This replaces everything on this tablet with the backup's ${d.profiles.length} player${d.profiles.length===1?'':'s'}.</p><div class="acts"><button class="btn" data-act="closeov">Cancel</button><button class="btn go" data-act="doimport">Restore</button></div></div>`)}catch(x){showOv(`<div class="res"><h2>That file didn't work</h2><p>Choose a Key Steps backup file (.json).</p><button class="btn go" data-act="closeov">OK</button></div>`)}};r.readAsText(t.files[0]);t.value=''}});
 
