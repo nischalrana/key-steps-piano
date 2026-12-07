@@ -332,10 +332,11 @@ function meter(){const lv=document.getElementById('mlv');if(!lv)return;const ove
  lv.style.width=mpos(IN.lvl)+'%';lv.style.background=over?'var(--good)':'#8fa3c0';
  document.getElementById('mpk').style.left=mpos(IN.pk)+'%';document.getElementById('mnz').style.left=mpos(IN.noise)+'%';document.getElementById('mtr').style.left=mpos(IN.th)+'%'}
 const TEST=[60,62,64,65,67];
-function testRow(){if(!IN.test)return '';const g=IN.test.got;
- return TEST.map((t,k)=>{const h=g[k];return `<span class="mchip ${h==null?'':h%12===t%12?'ok':'no'}" style="--c:${col(t)}">${nm(t)}<small>${h==null?'waiting':h%12===t%12?'heard ✓':'heard '+nm(h)}</small></span>`}).join('')+
- (g.length>=TEST.length?`<p class="big2" style="font-size:18px;width:100%">${g.every((h,k)=>h%12===TEST[k]%12)?'Perfect! The microphone is set up well.':'Some notes were misheard. Try Auto-adjust, move the tablet closer to the speakers, or play each key once, firmly.'}</p>`:'')}
-function testNote(m){if(!IN.test||IN.test.got.length>=TEST.length)return;IN.test.got.push(m);const r=document.getElementById('mtestrow');if(r)r.innerHTML=testRow()}
+function testRow(){if(!IN.test)return '';const {ok,wrong}=IN.test,done=TEST.every(t=>ok[t]);
+ return TEST.map(t=>`<span class="mchip ${ok[t]?'ok':''}" style="--c:${col(t)}">${nm(t)}<small>${ok[t]?'heard ✓':'waiting'}</small></span>`).join('')+
+ (wrong.length?`<p class="soft" style="width:100%;margin:0">Also heard: ${wrong.slice(-8).map(nm).join(', ')}${wrong.length>2?'. Extra notes like these mean the mic is too sensitive, or the room is noisy.':''}</p>`:'')+
+ (done?`<p class="big2" style="font-size:18px;width:100%">${wrong.length<=1?'Perfect! The microphone is set up well.':'All five were heard, but so were some extra notes. Move the slider a little toward less sensitive and test again.'}</p>`:'')}
+function testNote(m){if(!IN.test)return;const t=TEST.find(x=>x%12===m%12);if(t!=null&&!IN.test.ok[t])IN.test.ok[t]=1;else if(t==null)IN.test.wrong.push(m);const r=document.getElementById('mtestrow');if(r)r.innerHTML=testRow()}
 function calMsg(t){IN.calMsg=t;const e=document.getElementById('calmsg');if(e)e.textContent=t}
 function setTrig(v,quiet){S.settings.micTrig=Math.round(Math.min(TMAX,Math.max(TMIN,v))*10)/10;save();const p=trigPos(),r=document.getElementById('trig'),l=document.getElementById('trigl');if(r)r.value=p;if(l)l.textContent=p+'%';if(!quiet)calMsg('')}
 async function autoCal(){if(IN.cal)return;if(!IN.mic){await toggleMic();if(!IN.mic)return}
@@ -497,7 +498,7 @@ const ACT={
  restart:()=>{if(!L)return;stopDemo();const l=L.les;hideOv();L={les:l,items:buildItems(l),i:0,first:true,ok:0,miss:0,done:false,demo:false,started:true};render();if(l.find)say(L.items[0].say)},
  sayagain:()=>{if(!L)return;const it=L.items[L.i];if(!L.started)return say(L.les.intro);say(it&&it.m!=null?'Finger '+it.f+'. Note '+nm(it.m)+'.':it?it.say:'')},
  tryvoice:()=>say('Hi there! I\'m so happy you\'re here. Let\'s play the piano together!',true),conn:connOv, midi:connectMidi, mic:toggleMic, autocal:autoCal, trigreset:()=>{setTrig(6);calMsg('Back to the default sensitivity.')},
- mtest:()=>{IN.test={got:[]};const r=document.getElementById('mtestrow');if(r)r.innerHTML=testRow();calMsg(IN.mic?'Play C, D, E, F, G slowly, one at a time.':'Tap Use microphone first, then play C, D, E, F, G.')},
+ mtest:()=>{IN.test={ok:{},wrong:[]};const r=document.getElementById('mtestrow');if(r)r.innerHTML=testRow();calMsg(IN.mic?'Play C, D, E, F, G slowly, one at a time.':'Tap Use microphone first, then play C, D, E, F, G.')},
  psel:b=>{pSel=b.dataset.id;render()},
  delp:b=>{const p=S.profiles.find(x=>x.id===b.dataset.id);if(p)showOv(`<div class="res"><h2>Delete ${esc(p.name)}?</h2><p>All of ${esc(p.name)}'s stars, stickers and practice history will be removed from this tablet.</p><div class="acts"><button class="btn" data-act="closeov">Keep</button><button class="btn go" style="background:var(--bad);border-color:var(--bad)" data-act="delp2" data-id="${esc(p.id)}">Delete</button></div></div>`)},
  delp2:b=>{S.profiles=S.profiles.filter(x=>x.id!==b.dataset.id);if(cur&&cur.id===b.dataset.id)cur=null;pSel=null;save();hideOv();render()},
