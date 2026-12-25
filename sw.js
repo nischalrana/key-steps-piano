@@ -1,5 +1,13 @@
-const C='keysteps-v8';
-const FILES=['./','./index.html','./manifest.json','./icon.svg','./icon-192.png','./icon-512.png'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)));self.skipWaiting()});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))));self.clients.claim()});
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{const cp=res.clone();caches.open(C).then(c=>c.put(e.request,cp));return res}).catch(()=>caches.match('./index.html'))))});
+const C='keysteps-v9';
+const FILES=['./','./index.html','./sync.js','./manifest.json','./icon.svg','./icon-192.png','./icon-512.png'];
+// Shared with the Family Hub. Nice to have offline, but Key Steps installs fine without them.
+const HUB=['store.js','cloud.js','config.js','firebase-bundle.js'].map(f=>'../family-hub/shared/'+f);
+self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES).then(()=>Promise.allSettled(HUB.map(f=>c.add(f))))));self.skipWaiting()});
+// Only old Key Steps files are cleared. Other apps at this web address keep theirs.
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('keysteps-')&&k!==C).map(k=>caches.delete(k)))));self.clients.claim()});
+const keep=(req,res)=>{if(res.ok||res.type==='opaque'){const cp=res.clone();caches.open(C).then(c=>c.put(req,cp))}return res};
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);
+ // Database traffic goes straight through. Only this site's files and the web font are kept.
+ if(e.request.method!=='GET'||(u.origin!==location.origin&&!/^fonts\.g/.test(u.hostname)))return;
+ if(e.request.url.includes('/family-hub/')){e.respondWith(fetch(e.request).then(r=>keep(e.request,r)).catch(()=>caches.match(e.request).then(r=>r||Response.error())));return}
+ e.respondWith(caches.open(C).then(c=>c.match(e.request)).then(r=>r||fetch(e.request).then(x=>keep(e.request,x)).catch(()=>caches.match('./index.html'))))});

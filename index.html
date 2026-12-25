@@ -244,7 +244,9 @@ S.settings=Object.assign({},DEF,S.settings);
 if(S.settings.micSens){S.settings.micTrig={low:20,med:6,high:2.5}[S.settings.micSens]||6;delete S.settings.micSens}
 const fix=p=>{for(const k of ['prog','days','miss'])p[k]=p[k]||{};for(const k of ['stickers','badges','log'])p[k]=p[k]||[];return p};
 S.profiles.forEach(fix);
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const fam=()=>window.KeySteps||{};
+const save=now=>{store();if(fam().onSave)fam().onSave(now===true)};
 
 let cur=null,view='',L=null,lastAct=0,parentOK=false,gate=null,pSel=null,pendingImport=null;
 const st=(p,id)=>(p.prog[id]||{}).stars||0;
@@ -451,7 +453,7 @@ function finish(){if(!L||L.done)return;L.done=true;const l=L.les,n=L.items.lengt
  cur.prog[l.id]={stars:Math.max(p.stars||0,s),best:Math.max(p.best||0,pct),plays:(p.plays||0)+1,last:today()};
  let stk=null,badge=null;if(first3&&cur.stickers.length<STK.length){stk=STK[cur.stickers.length];cur.stickers.push(stk)}
  if(!wasDone&&unitDone(l.u)&&!cur.badges.includes(l.u.badge)){badge=l.u.badge;cur.badges.push(badge)}
- cur.log.unshift({id:l.id,d:today(),pct,s});cur.log=cur.log.slice(0,60);save();cheer();
+ cur.log.unshift({id:l.id,d:today(),pct,s});cur.log=cur.log.slice(0,60);save(true);cheer();
  const head=s===3?'Amazing!':s===2?'Great job!':'You did it!';say(s===3?'Yay! Three stars! You are a piano superstar!':s===2?'Great job! You got two stars!':'You did it! I am so proud of you. Let\'s play again for more stars!');
  const nx=ALL[ALL.indexOf(l)+1];
  showOv(`<div class="res"><div class="bigstars">${starStr(s)}</div><h2>${head}</h2><p class="big2">${L.ok} of ${n} right on the first try</p>${stk?`<p class="got">New sticker! <span class="stk">${stk}</span></p>`:''}${badge?`<p class="got">New badge: <b>${esc(badge)}</b></p>`:''}
@@ -459,7 +461,7 @@ function finish(){if(!L||L.done)return;L.done=true;const l=L.les,n=L.items.lengt
 
 /* ---------- screens ---------- */
 const stairs=`<svg viewBox="0 0 420 262" class="stairs" role="img" aria-label="Seven colored keys rising like steps">${[0,2,4,5,7,9,11].map((pc,i)=>`<rect x="${14+i*57}" y="${196-i*26}" width="50" height="${60+i*26}" rx="12" fill="${COL[pc]}"/><rect x="${14+i*57}" y="${196-i*26}" width="50" height="12" rx="6" fill="#fff" opacity=".35"/><text x="${39+i*57}" y="244" text-anchor="middle" fill="#fff" font-size="24" font-weight="700" font-family="Fredoka,sans-serif">${NN[pc]}</text>`).join('')}<circle cx="${39+6*57}" cy="10" r="0" fill="none"/></svg>`;
-function profilesV(){return `<main class="band"><div class="hero"><div><h1>Key Steps</h1><p class="big2 soft">Learn the piano one colored step at a time.</p>
+function profilesV(){return `<main class="band">${fam().banner?fam().banner():''}<div class="hero"><div><h1>Key Steps</h1><p class="big2 soft">Learn the piano one colored step at a time.</p>
  <h2 class="mt">Who's playing today?</h2><div class="players">${S.profiles.map(p=>`<button class="player" data-act="pick" data-id="${esc(p.id)}"><span class="av" style="background:${esc(p.color)}">${esc(p.avatar)}</span><b>${esc(p.name)}</b><small class="soft">${totalStars(p)} stars</small></button>`).join('')}
  <button class="player add" data-act="newp">+ Add player</button></div><button class="btn" data-act="nav" data-v="grownups">For grown-ups</button></div>${stairs}</div></main>`}
 function topbar(){const t=cur.days[today()]||0,g=S.settings.goal*60;return `<header class="top"><button class="me" data-act="switch" aria-label="Switch player"><span class="av" style="background:${esc(cur.color)}">${esc(cur.avatar)}</span><b>${esc(cur.name)}</b></button>
@@ -491,6 +493,7 @@ function grownV(){
  return `<main class="band"><div class="homehead"><h1>For grown-ups</h1><button class="btn" data-act="back">Done</button></div>
  <div class="tabs">${S.profiles.map(x=>`<button class="btn" data-act="psel" data-id="${esc(x.id)}" aria-pressed="${p&&x.id===p.id}">${esc(x.avatar)} ${esc(x.name)}</button>`).join('')}</div>${body}
  <section class="panel" id="connbox">${connPanel()}</section>
+ ${fam().panel?fam().panel():''}
  <section class="panel"><h2>Settings</h2>
  ${[['speak','Read instructions aloud'],['labels','Show colored letters on the keys'],['strict','Exact octave: the note must be in the lit-up spot (harder)'],['unlockAll','Unlock every lesson']].map(([k,t])=>`<label class="tog"><span>${t}</span><input type="checkbox" data-set="${k}" ${s[k]?'checked':''}></label>`).join('')}
  <label class="tog"><span>Voice</span><select id="voicesel" data-set="voice" style="max-width:60%">${voiceOpts()}</select></label>
@@ -500,7 +503,7 @@ function grownV(){
  <label class="tog"><span>Daily practice goal</span><select data-set="goal">${[5,10,15,20,30].map(v=>`<option value="${v}" ${s.goal===v?'selected':''}>${v} minutes</option>`).join('')}</select></label>
  <p class="soft">Tip: put small colored dot stickers on your keyboard's C D E F G A B keys (red, orange, yellow, green, blue, purple, pink) to match the app.</p></section>
  <section class="panel"><h2>Players and backup</h2><div class="acts">${p?`<button class="btn warn" data-act="delp" data-id="${esc(p.id)}">Delete ${esc(p.name)}</button>`:''}<button class="btn" data-act="export">Back up progress</button><label class="btn" style="display:inline-flex;align-items:center">Restore backup<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
- <p class="soft">Progress is saved on this tablet only. Make a backup now and then.</p></section></main>`}
+ <p class="soft">${fam().panel?'Progress is saved on this device, and matched with your other devices through the Family Hub.':'Progress is saved on this tablet only.'} Make a backup now and then.</p></section></main>`}
 
 /* ---------- overlay & routing ---------- */
 function showOv(h,kind=''){const o=$('#ov');o.innerHTML=h;o.dataset.kind=kind;o.hidden=false;const f=o.querySelector('input,.btn.go');if(f)setTimeout(()=>f.focus(),30)}
@@ -528,11 +531,11 @@ const ACT={
  mtest:()=>{IN.test={ok:{},wrong:[]};const r=document.getElementById('mtestrow');if(r)r.innerHTML=testRow();calMsg(IN.mic?'Play C, D, E, F, G slowly, one at a time.':'Tap Use microphone first, then play C, D, E, F, G.')},
  psel:b=>{pSel=b.dataset.id;render()},
  delp:b=>{const p=S.profiles.find(x=>x.id===b.dataset.id);if(p)showOv(`<div class="res"><h2>Delete ${esc(p.name)}?</h2><p>All of ${esc(p.name)}'s stars, stickers and practice history will be removed from this tablet.</p><div class="acts"><button class="btn" data-act="closeov">Keep</button><button class="btn go" style="background:var(--bad);border-color:var(--bad)" data-act="delp2" data-id="${esc(p.id)}">Delete</button></div></div>`)},
- delp2:b=>{S.profiles=S.profiles.filter(x=>x.id!==b.dataset.id);if(cur&&cur.id===b.dataset.id)cur=null;pSel=null;save();hideOv();render()},
+ delp2:b=>{S.profiles=S.profiles.filter(x=>x.id!==b.dataset.id);if(cur&&cur.id===b.dataset.id)cur=null;pSel=null;if(fam().onDelete)fam().onDelete(b.dataset.id);save(true);hideOv();render()},
  export:()=>{const txt=JSON.stringify(S);try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download='key-steps-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove()}catch(e){}
   showOv(`<div class="res"><h2>Backup</h2><p>A backup file was saved to Downloads. If it wasn't, copy this text and keep it somewhere safe.</p><textarea readonly id="bk">${esc(txt)}</textarea><div class="acts"><button class="btn" data-act="copybk">Copy</button><button class="btn go" data-act="closeov">Done</button></div></div>`)},
  copybk:b=>{try{navigator.clipboard.writeText($('#bk').value).then(()=>b.textContent='Copied',()=>{$('#bk').select()})}catch(e){$('#bk').select()}},
- doimport:()=>{if(!pendingImport)return;S=pendingImport;S.settings=Object.assign({},DEF,S.settings);S.profiles.forEach(fix);pendingImport=null;cur=null;pSel=null;save();hideOv();render()}
+ doimport:()=>{if(!pendingImport)return;S=pendingImport;S.settings=Object.assign({},DEF,S.settings);S.profiles.forEach(fix);pendingImport=null;cur=null;pSel=null;save(true);hideOv();render()}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=ACT[b.dataset.act];if(f){e.preventDefault();f(b,e)}});
 document.addEventListener('pointerdown',e=>{const k=e.target.closest('.kb [data-m]');if(!k)return;e.preventDefault();const m=+k.dataset.m;tone(m);note(m,'touch')});
@@ -554,7 +557,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){save();hus
 
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 go(location.hash.slice(1)==='grownups'?'grownups':'profiles');
+// What sync.js may use.
+window.KeySteps={get S(){return S},get view(){return view},overlay:()=>!$('#ov').hidden,render,store,fix,STK,AVS,PCOL};
 }
 </script>
+<script type="module" src="sync.js"></script>
 </body>
 </html>

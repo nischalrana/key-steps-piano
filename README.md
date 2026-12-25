@@ -15,7 +15,7 @@ A tablet app that teaches young children piano step by step, using colors and fi
 2. Tap ⋮ → **Install app** (or **Add to Home screen**).
 3. Open Key Steps → **For grown-ups** → **Your keyboard** → **Use microphone** → **Allow**.
 
-Progress is stored only on the tablet. Use **Back up progress** in the grown-ups view now and then.
+Progress is stored on the device. If you are signed in to the [Family Hub](https://github.com/nischalrana/family-hub), it also matches across your devices (`sync.js`). Choose who is who under **For grown-ups** → **Family Hub**. Use **Back up progress** now and then.
 
 ## Deploy
 
