@@ -15,8 +15,7 @@
    PICTURE: the keyboard itself, lit in each note's color with the finger number on it
    COLOUR and TYPE: seven note colors on warm paper; Fredoka, round and readable
    LAYOUT: lesson = track of notes, a hand, the keyboard; everything big enough for small fingers */
-:root{color-scheme:light dark;--bg:light-dark(#fff7ea,#17162a);--card:light-dark(#ffffff,#24233d);--ink:light-dark(#2a2340,#f3efff);--soft:light-dark(#6c6484,#b6afd3);--line:light-dark(#efe2cb,#38365a);--brand:#2a9df4;--good:#2fa648;--bad:#e8443a;--star:#f5b400;--skin:light-dark(#f3e6ff,#3b3860);--skinl:light-dark(#d9c6f2,#55507e)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:only light;--bg:light-dark(#fff7ea,#17162a);--card:light-dark(#ffffff,#24233d);--ink:light-dark(#2a2340,#f3efff);--soft:light-dark(#6c6484,#b6afd3);--line:light-dark(#efe2cb,#38365a);--brand:#2a9df4;--good:#2fa648;--bad:#e8443a;--star:#f5b400;--skin:light-dark(#f3e6ff,#3b3860);--skinl:light-dark(#d9c6f2,#55507e)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,"Nunito","Trebuchet MS",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
@@ -260,7 +259,6 @@ const unitDone=(u,p=cur)=>u.lessons.every(l=>st(p,l.id)>0);
 const nextUp=()=>ALL.find(l=>unlocked(l)&&!starsOf(l.id))||null;
 const starStr=n=>`<span class="stars" role="img" aria-label="${n} of 3 stars">${'★'.repeat(n)}<span class="off">${'★'.repeat(3-n)}</span></span>`;
 function secs(p,days){let s=0;const d=new Date();for(let i=0;i<days;i++){s+=p.days[dk(d)]||0;d.setDate(d.getDate()-1)}return s}
-function streak(p){let n=0;const d=new Date();if(!((p.days[dk(d)]||0)>=60))d.setDate(d.getDate()-1);while((p.days[dk(d)]||0)>=60){n++;d.setDate(d.getDate()-1)}return n}
 const fmt=s=>s<60?(s?'<1 min':'0 min'):s<3600?Math.round(s/60)+' min':Math.floor(s/3600)+' h '+Math.round(s%3600/60)+' min';
 
 /* ---------- sound and voice ---------- */
@@ -432,7 +430,12 @@ function buildItems(l){
  if(l.find){const k=[];for(let i=0;i<l.n;i++)k.push(l.find[i%l.find.length]);for(let i=k.length-1;i>0;i--){const j=rnd(i+1);[k[i],k[j]]=[k[j],k[i]]}return k.map(x=>({...P[x]}))}
  if(l.gen==='mix'){const pool=['C1','D2','E3','F4','G5'],s=[];let p='';for(let i=0;i<12;i++){let x;do x=pool[rnd(5)];while(x===p);s.push(x);p=x}return seq(s.join(' '),l.oct)}
  return seq(l.notes,l.oct)}
-function openLesson(id){const l=ALL.find(x=>x.id===id);if(!l||!unlocked(l))return;stopDemo();L={les:l,items:buildItems(l),i:0,first:true,ok:0,miss:0,done:false,demo:false,started:false};lastAct=Date.now();hideOv();go('lesson');intro()}
+/* The daily limit from the Family Hub's Parents tab. It stops a new lesson from starting, never one in progress. */
+let more=0;
+const timeUp=()=>{const m=cur&&fam().limit?fam().limit():0;return !!m&&(cur.days[today()]||0)/60>=m+more};
+function rest(){go('home');const t='Great playing today! Your fingers did a wonderful job. Time for a break.';showOv(`<div class="res"><h2>Time for a break</h2><p class="big2">${t}</p><div class="acts"><button class="btn go" data-act="closeov">All done</button><button class="btn" data-act="more">Grown-up: 10 more minutes</button></div></div>`,'rest');say(t)}
+function askMore(){const a=12+rnd(7),b=6+rnd(3);showOv(`<form class="res" id="mf" data-x="${a*b}"><h2>Grown-ups only</h2><label>What is ${a} × ${b}?<input id="ma" inputmode="numeric" autocomplete="off" required></label><div class="acts"><button class="btn go">OK</button><button type="button" class="btn" data-act="closeov">Back</button></div></form>`,'rest')}
+function openLesson(id){const l=ALL.find(x=>x.id===id);if(!l||!unlocked(l))return;if(timeUp())return rest();stopDemo();L={les:l,items:buildItems(l),i:0,first:true,ok:0,miss:0,done:false,demo:false,started:false};lastAct=Date.now();hideOv();go('lesson');intro()}
 function intro(){const l=L.les;showOv(`<div class="res"><h2>${esc(l.t)}</h2>${l.find?'':handSVG(l.hand,0)}<p class="big2">${esc(l.intro)}</p><div class="acts">${l.find?'':'<button class="btn" data-act="listen">Listen first</button>'}<button class="btn go big" data-act="begin">Start</button></div></div>`,'intro');say(l.intro)}
 function begin(){hideOv();hush();L.started=true;L.spoke=false;lastAct=Date.now();updL();say(L.les.find?L.items[0].say:'Ready? Let\'s go!')}
 function lessonV(){const l=L.les;return `<div class="lesson"><header class="lhead"><button class="btn" data-act="nav" data-v="home">Back</button><div><h2>${esc(l.t)}</h2><small>${l.song?esc(l.song)+' · '+esc(l.credit):esc(l.skill)}</small></div>
@@ -471,7 +474,7 @@ function profilesV(){return `<main class="band">${fam().banner?fam().banner():''
  <button class="player add" data-act="newp">+ Add player</button></div><div class="acts"><button class="btn" data-act="nav" data-v="grownups">For grown-ups</button>${fam().panel?'<a class="btn link" href="../family-hub/">Family Hub</a>':''}</div></div>${stairs}</div></main>`}
 function topbar(){const t=cur.days[today()]||0,g=S.settings.goal*60;return `<header class="top"><button class="me" data-act="switch" aria-label="Switch player"><span class="av" style="background:${esc(cur.color)}">${esc(cur.avatar)}</span><b>${esc(cur.name)}</b></button>
  <div class="goal" id="goal"><span>Today: ${fmt(t)} of ${S.settings.goal} min</span><i><b style="width:${Math.min(100,t/g*100)}%"></b></i></div>
- <span class="pill">${totalStars(cur)} ★</span><span class="pill">${streak(cur)}-day streak</span><button class="pill conn ${IN.names.length||IN.mic?'on':''}" data-act="conn">${inLabel()}</button></header>`}
+ <span class="pill">${totalStars(cur)} ★</span><button class="pill conn ${IN.names.length||IN.mic?'on':''}" data-act="conn">${inLabel()}</button></header>`}
 function homeV(){const nx=nextUp();const ban=(!IN.mic&&!IN.names.length)?(micBlocked()?`<button class="banner bad" data-act="conn"><b>The microphone is blocked</b>, so the app can't hear your piano. Tap here to fix it.</button>`:`<button class="banner" data-act="conn"><b>Playing on a real piano?</b> Tap here to turn on the microphone so the app can hear you.</button>`):'';return topbar()+`<main class="band">${ban}<div class="homehead"><h1>${nx?'Next step: '+esc(nx.t):'Every lesson done!'}</h1><div class="acts">${nx?`<button class="btn go big" data-act="open" data-id="${nx.id}">Start</button>`:''}<button class="btn" data-act="nav" data-v="free">Free play</button><button class="btn" data-act="nav" data-v="stickers">Stickers ${cur.stickers.length}</button></div></div>
  ${U.map((u,i)=>`<section class="unit"><h2><span class="num">${i+1}</span>${esc(u.title)}${unitDone(u)?` <span class="badge">${esc(u.badge)}</span>`:''}</h2><div class="stones">${u.lessons.map(l=>{const ok=unlocked(l);return `<button class="stone ${nx===l?'next':''}" data-act="open" data-id="${l.id}" ${ok?'':'disabled'}><b>${esc(l.t)}</b><small>${l.song?'Song · ':''}${l.find?'Find the keys':l.hand==='L'?'Left hand':'Right hand'}</small>${ok?starStr(starsOf(l.id)):'<small>Locked</small>'}</button>`}).join('')}</div></section>`).join('')}</main>`}
 function freeV(){return topbar()+`<main class="free"><div class="freehead"><button class="btn" data-act="nav" data-v="home">Back</button><p class="bignote" id="bn">Play any key!</p><div class="trail" id="trail"></div></div><div class="spacer"></div><div class="kbwrap ${S.settings.labels?'':'nolab'}">${kbHTML()}</div></main>`}
@@ -490,7 +493,7 @@ function grownV(){
  if(p){const d=[],now=new Date();for(let i=13;i>=0;i--){const x=new Date(now);x.setDate(now.getDate()-i);d.push({k:dk(x),l:'SMTWTFS'[x.getDay()],s:p.days[dk(x)]||0})}
   const g=s.goal*60,mx=Math.max(g*1.25,...d.map(x=>x.s));const done=ALL.filter(l=>st(p,l.id)>0).length;
   const miss=Object.entries(p.miss).sort((a,b)=>b[1]-a[1]).slice(0,4);
-  body=`<div class="tiles mt"><div class="tile"><b>${fmt(p.days[today()]||0)}</b><span>Today (goal ${s.goal} min)</span></div><div class="tile"><b>${fmt(secs(p,7))}</b><span>Last 7 days</span></div><div class="tile"><b>${fmt(Object.values(p.days).reduce((a,b)=>a+b,0))}</b><span>All time</span></div><div class="tile"><b>${streak(p)} days</b><span>Streak (1+ min a day)</span></div><div class="tile"><b>${done} / ${ALL.length}</b><span>Lessons finished</span></div><div class="tile"><b>${totalStars(p)} / ${ALL.length*3}</b><span>Stars</span></div></div>
+  body=`<div class="tiles mt"><div class="tile"><b>${fmt(p.days[today()]||0)}</b><span>Today (goal ${s.goal} min)</span></div><div class="tile"><b>${fmt(secs(p,7))}</b><span>Last 7 days</span></div><div class="tile"><b>${fmt(Object.values(p.days).reduce((a,b)=>a+b,0))}</b><span>All time</span></div><div class="tile"><b>${done} / ${ALL.length}</b><span>Lessons finished</span></div><div class="tile"><b>${totalStars(p)} / ${ALL.length*3}</b><span>Stars</span></div></div>
   <section class="panel"><h2>Practice time, last 14 days</h2><div class="bars">${d.map(x=>`<div class="bar" style="height:${x.s/mx*100}%;${x.s>=g?'background:var(--good)':''}" title="${x.k}: ${fmt(x.s)}"></div>`).join('')}<div class="gl" style="bottom:${g/mx*100}%"><span>${s.goal} min goal</span></div></div><div class="bl">${d.map(x=>`<span>${x.l}</span>`).join('')}</div></section>
   <section class="panel"><h2>Skills learned</h2><table class="stack"><thead><tr><th>Skill</th><th>Lesson</th><th>Status</th><th>Best</th><th>Played</th><th>Last</th></tr></thead><tbody>${U.map(u=>`<tr class="unitrow"><td colspan="6">${esc(u.title)}${unitDone(u,p)?' · badge earned':''}</td></tr>`+u.lessons.map(l=>{const r=p.prog[l.id]||{},z=r.stars||0;return `<tr><td>${esc(l.skill)}</td><td>${esc(l.t)}</td><td><span class="tag ${z>=3?'m':z?'p':'x'}">${z>=3?'Mastered':z?'Practicing':'Not started'}</span></td><td class="n">${r.best!=null?r.best+'%':''}</td><td class="n">${r.plays?r.plays+'×':''}</td><td class="n">${r.last||''}</td></tr>`}).join('')).join('')}</tbody></table><p class="soft">Mastered means 3 stars: at least 90% of notes right on the first try.</p></section>
   <section class="panel"><h2>Notes to practice</h2>${miss.length?miss.map(([pc,n])=>`<span class="chip" style="--c:${COL[pc]||'#3a3550'}"><i></i>${[1,3].includes(+pc)?'Black keys (family of 2)':[6,8,10].includes(+pc)?'Black keys (family of 3)':NN[pc]+' ('+CW[pc]+')'} · missed ${n}×</span>`).join(''):'<p class="soft">No missed notes yet.</p>'}</section>
@@ -527,10 +530,10 @@ function newPlayer(){const i=S.profiles.length;showOv(`<form class="res" id="npf
 
 const ACT={
  pick:b=>{cur=S.profiles.find(p=>p.id===b.dataset.id);audio();if(IN.perm==='granted'&&!IN.mic&&!IN.names.length&&!EMBED)S.settings.micOn=true;if(S.settings.midiOk&&!IN.acc)connectMidi();if(S.settings.micOn&&!IN.mic)toggleMic();go('home')},
- newp:newPlayer, closeov:()=>{const k=$('#ov').dataset.kind;hideOv();if(k==='conn'&&view==='home')render()}, switch:()=>go('profiles'), nav:b=>go(b.dataset.v), back:()=>go(cur?'home':'profiles'),
+ newp:newPlayer, closeov:()=>{const k=$('#ov').dataset.kind;hideOv();if(k==='conn'&&view==='home')render()}, switch:()=>go('profiles'), nav:b=>b.dataset.v==='free'&&timeUp()?rest():go(b.dataset.v), more:askMore, back:()=>go(cur?'home':'profiles'),
  choose:b=>{b.parentElement.querySelectorAll('.ch').forEach(x=>x.classList.toggle('sel',x===b))},
  open:b=>openLesson(b.dataset.id), begin, listen:demo,
- restart:()=>{if(!L)return;stopDemo();const l=L.les;hideOv();L={les:l,items:buildItems(l),i:0,first:true,ok:0,miss:0,done:false,demo:false,started:true};render();if(l.find)say(L.items[0].say)},
+ restart:()=>{if(!L)return;if(L.done&&timeUp())return rest();stopDemo();const l=L.les;hideOv();L={les:l,items:buildItems(l),i:0,first:true,ok:0,miss:0,done:false,demo:false,started:true};render();if(l.find)say(L.items[0].say)},
  sayagain:()=>{if(!L)return;const it=L.items[L.i];if(!L.started)return say(L.les.intro);say(it&&it.m!=null?'Finger '+it.f+'. Note '+nm(it.m)+'.':it?it.say:'')},
  tryvoice:()=>say('Hi there! I\'m so happy you\'re here. Let\'s play the piano together!',true),conn:connOv, midi:connectMidi, mic:toggleMic, autocal:autoCal, trigreset:()=>{setTrig(6);calMsg('Back to the default sensitivity.')},
  mtest:()=>{IN.test={ok:{},wrong:[]};const r=document.getElementById('mtestrow');if(r)r.innerHTML=testRow();calMsg(IN.mic?'Play C, D, E, F, G slowly, one at a time.':'Tap Use microphone first, then play C, D, E, F, G.')},
@@ -547,6 +550,7 @@ document.addEventListener('pointerdown',e=>{const k=e.target.closest('.kb [data-
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
  if(f.id==='npf'){const name=$('#npn').value.trim();if(!name)return;const av=f.querySelector('[data-g=av] .sel'),c=f.querySelector('[data-g=col] .sel');
   const p=fix({id:Date.now().toString(36)+rnd(999),name,avatar:av?av.dataset.v:AVS[0],color:c?c.dataset.v:PCOL[0],created:today()});S.profiles.push(p);save();hideOv();render()}
+ if(f.id==='mf'){if($('#ma').value.trim()===f.dataset.x){more+=10;hideOv()}else{$('#ma').value='';$('#ma').focus()}}
  if(f.id==='gf'){if(+$('#ga').value===gate.a*gate.b){parentOK=true;gate=null;pSel=cur?cur.id:null;render()}else{gate={a:3+rnd(7),b:4+rnd(6)};render();$('#gm').textContent='Not quite. Try this one.'}}});
 document.addEventListener('input',e=>{if(e.target.id==='trig')setTrig(posTrig(+e.target.value))});
 document.addEventListener('change',e=>{const t=e.target;
@@ -556,7 +560,7 @@ document.addEventListener('change',e=>{const t=e.target;
 
 /* ---------- practice timer: counts only while playing ---------- */
 let ticks=0;
-setInterval(()=>{if(!cur||!(view==='lesson'||view==='free')||document.hidden||Date.now()-lastAct>60000)return;const k=today();cur.days[k]=(cur.days[k]||0)+1;
+setInterval(()=>{if(!cur||!(view==='lesson'||view==='free')||document.hidden||Date.now()-lastAct>60000)return;const k=today();cur.days[k]=(cur.days[k]||0)+1;if(view==='free'&&timeUp()){save();return rest()}
  if(++ticks%10===0){save();const g=$('#goal');if(g){const t=cur.days[k],G=S.settings.goal*60;g.innerHTML=`<span>Today: ${fmt(t)} of ${S.settings.goal} min</span><i><b style="width:${Math.min(100,t/G*100)}%"></b></i>`}}},1000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();hush()}});
 

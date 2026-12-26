@@ -78,6 +78,8 @@ function start() {
   }
   function create(kid) { const look = slices(kid).find(s => s.look)?.look || {}, n = KS.S.profiles.length, p = KS.fix({id: hub.newId(), name: kids().find(k => k.id === kid).name.slice(0, 20), avatar: KS.AVS.includes(look.avatar) ? look.avatar : KS.AVS[n % KS.AVS.length], color: KS.PCOL.includes(look.color) ? look.color : KS.PCOL[n % KS.PCOL.length], created: hub.today()}); KS.S.profiles.push(p); setLink(kid, p.id); return p; }
 
+  KS.limit = () => hub.settings().limitPiano || 0;
+
   let busy = false;
   function matchAll() {
     if (busy) return; busy = true;
