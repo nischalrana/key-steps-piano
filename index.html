@@ -434,7 +434,10 @@ function buildItems(l){
 let more=0;
 const timeUp=()=>{const m=cur&&fam().limit?fam().limit():0;return !!m&&(cur.days[today()]||0)/60>=m+more};
 function rest(){go('home');const t='Great playing today! Your fingers did a wonderful job. Time for a break.';showOv(`<div class="res"><h2>Time for a break</h2><p class="big2">${t}</p><div class="acts"><button class="btn go" data-act="closeov">All done</button><button class="btn" data-act="more">Grown-up: 10 more minutes</button></div></div>`,'rest');say(t)}
-function askMore(){const a=12+rnd(7),b=6+rnd(3);showOv(`<form class="res" id="mf" data-x="${a*b}"><h2>Grown-ups only</h2><label>What is ${a} × ${b}?<input id="ma" inputmode="numeric" autocomplete="off" required></label><div class="acts"><button class="btn go">OK</button><button type="button" class="btn" data-act="closeov">Back</button></div></form>`,'rest')}
+/* Read straight from this device, so the page is locked even before the Family Hub part has loaded. */
+const locked=()=>{try{const r=JSON.parse(localStorage.getItem('fam:doc:lock'));return !!(r&&!r.x&&r.d&&r.d.hash)}catch(e){return false}};
+async function parent(){if(fam().askParent)return fam().askParent();showOv(`<div class="res"><h2>Still loading</h2><p>The Family Hub's PIN or pattern isn't ready yet. Check the connection and try again.</p><div class="acts"><button class="btn go" data-act="closeov">OK</button></div></div>`);return false}
+async function askMore(){if(fam().askParent||locked()){if(await parent()){more+=10;hideOv()}return}const a=12+rnd(7),b=6+rnd(3);showOv(`<form class="res" id="mf" data-x="${a*b}"><h2>Grown-ups only</h2><label>What is ${a} × ${b}?<input id="ma" inputmode="numeric" autocomplete="off" required></label><div class="acts"><button class="btn go">OK</button><button type="button" class="btn" data-act="closeov">Back</button></div></form>`,'rest')}
 function openLesson(id){const l=ALL.find(x=>x.id===id);if(!l||!unlocked(l))return;if(timeUp())return rest();stopDemo();L={les:l,items:buildItems(l),i:0,first:true,ok:0,miss:0,done:false,demo:false,started:false};lastAct=Date.now();hideOv();go('lesson');intro()}
 function intro(){const l=L.les;showOv(`<div class="res"><h2>${esc(l.t)}</h2>${l.find?'':handSVG(l.hand,0)}<p class="big2">${esc(l.intro)}</p><div class="acts">${l.find?'':'<button class="btn" data-act="listen">Listen first</button>'}<button class="btn go big" data-act="begin">Start</button></div></div>`,'intro');say(l.intro)}
 function begin(){hideOv();hush();L.started=true;L.spoke=false;lastAct=Date.now();updL();say(L.les.find?L.items[0].say:'Ready? Let\'s go!')}
@@ -487,6 +490,7 @@ function stickV(){const n=cur.stickers.length;return topbar()+`<main class="band
 
 /* ---------- grown-ups ---------- */
 function grownV(){
+ if(!parentOK&&locked())return `<main class="band narrow"><button class="btn" data-act="back">Back</button><h1 class="mt">For grown-ups</h1><p class="big2">Enter your Family Hub PIN or pattern to open this page.</p><div class="acts mt"><button class="btn go" data-act="unlock">Continue</button></div></main>`;
  if(!parentOK){if(!gate)gate={a:3+rnd(7),b:4+rnd(6)};return `<main class="band narrow"><button class="btn" data-act="back">Back</button><h1 class="mt">For grown-ups</h1><p class="big2">What is ${gate.a} × ${gate.b}?</p><form id="gf" class="acts mt"><input id="ga" inputmode="numeric" autocomplete="off" aria-label="Answer" style="width:140px"><button class="btn go">Enter</button></form><p class="hintt" id="gm"></p></main>`}
  const p=S.profiles.find(x=>x.id===pSel)||cur||S.profiles[0];const s=S.settings;
  let body='<p class="mt">No players yet. Add one from the start screen.</p>';
@@ -530,7 +534,7 @@ function newPlayer(){const i=S.profiles.length;showOv(`<form class="res" id="npf
 
 const ACT={
  pick:b=>{cur=S.profiles.find(p=>p.id===b.dataset.id);audio();if(IN.perm==='granted'&&!IN.mic&&!IN.names.length&&!EMBED)S.settings.micOn=true;if(S.settings.midiOk&&!IN.acc)connectMidi();if(S.settings.micOn&&!IN.mic)toggleMic();go('home')},
- newp:newPlayer, closeov:()=>{const k=$('#ov').dataset.kind;hideOv();if(k==='conn'&&view==='home')render()}, switch:()=>go('profiles'), nav:b=>b.dataset.v==='free'&&timeUp()?rest():go(b.dataset.v), more:askMore, back:()=>go(cur?'home':'profiles'),
+ newp:newPlayer, closeov:()=>{const k=$('#ov').dataset.kind;hideOv();if(k==='conn'&&view==='home')render()}, switch:()=>go('profiles'), nav:b=>b.dataset.v==='free'&&timeUp()?rest():go(b.dataset.v), more:askMore, unlock:async()=>{if(await parent()&&view==='grownups'){parentOK=true;gate=null;pSel=cur?cur.id:null;render()}}, back:()=>go(cur?'home':'profiles'),
  choose:b=>{b.parentElement.querySelectorAll('.ch').forEach(x=>x.classList.toggle('sel',x===b))},
  open:b=>openLesson(b.dataset.id), begin, listen:demo,
  restart:()=>{if(!L)return;if(L.done&&timeUp())return rest();stopDemo();const l=L.les;hideOv();L={les:l,items:buildItems(l),i:0,first:true,ok:0,miss:0,done:false,demo:false,started:true};render();if(l.find)say(L.items[0].say)},
@@ -569,7 +573,7 @@ try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serv
 try{const sw=navigator.serviceWorker,had=sw&&sw.controller;if(had)sw.addEventListener('controllerchange',()=>{if(view==='profiles'&&$('#ov').hidden)location.reload()})}catch(e){}
 go(location.hash.slice(1)==='grownups'?'grownups':'profiles');
 // What sync.js may use.
-window.KeySteps={get S(){return S},get view(){return view},overlay:()=>!$('#ov').hidden,render,store,fix,STK,AVS,PCOL};
+window.KeySteps={get S(){return S},get view(){return view},get open(){return parentOK},overlay:()=>!$('#ov').hidden,render,store,fix,STK,AVS,PCOL};
 }
 </script>
 <script type="module" src="sync.js"></script>

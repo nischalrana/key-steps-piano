@@ -11,6 +11,8 @@ try {
   hub = await import(HUB + 'shared/store.js');
   cloud = await import(HUB + 'shared/cloud.js');
 } catch { hub = null; }
+// The parents' PIN or pattern. Without it, Key Steps keeps its multiplication question.
+if (hub && KS) try { const u = await import(HUB + 'shared/unlock.js'); KS.askParent = u.askParent; } catch {}
 if (hub && KS) start();
 
 function start() {
@@ -110,7 +112,7 @@ function start() {
   // Deleting a player here only takes it off this device.
   KS.onDelete = pid => { for (const [k, v] of Object.entries(links())) if (v === pid) setLink(k, '-'); };
 
-  matchAll(); if (calm()) KS.render();
+  matchAll(); if (calm() || (KS.view === 'grownups' && !KS.open)) KS.render();
   let shown = ''; cloud.cloud.on(c => { if (c.state !== shown) { shown = c.state; if (KS.view === 'grownups' && !KS.overlay() && document.getElementById('fampanel') && !document.getElementById('fampanel').contains(document.activeElement)) document.getElementById('fampanel').outerHTML = KS.panel(); } });
   cloud.startCloud();
 }
