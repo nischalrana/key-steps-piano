@@ -29,6 +29,7 @@ h1{font-size:clamp(30px,4.5vw,46px)}h2{font-size:24px}h3{font-size:20px}
 .btn.go{background:var(--brand);border-color:var(--brand);color:#fff}.btn.big{min-height:60px;font-size:22px;padding:12px 34px}
 .btn.warn{color:var(--bad)}
 .acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn.link{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .soft{color:var(--soft)}.mt{margin-top:28px}
 .stars{color:var(--star);letter-spacing:2px;font-size:20px}.stars .off{color:var(--line)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -103,6 +104,8 @@ h1{font-size:clamp(30px,4.5vw,46px)}h2{font-size:24px}h3{font-size:20px}
 .bignote{font-size:clamp(50px,9vw,96px);font-weight:700;margin:0;line-height:1}
 .freehead{display:flex;flex-wrap:wrap;gap:20px;align-items:center;padding:18px max(3vw,14px)}
 .trail{display:flex;gap:8px;flex-wrap:wrap}.trail .dot{width:40px;height:40px;font-size:16px;opacity:1}
+@media(max-width:560px){.lab{width:24px;height:24px;font-size:13px}.kb.full .lab{width:20px;height:20px;font-size:11px}.kb.full .w{margin:0 1px}}
+@media(max-height:500px){.lesson{height:100dvh;min-height:0}.free{min-height:0}.lesson .spacer{min-height:0}.lhead{padding-block:5px}.lhead small,.lesson .hand{display:none}.track{flex:none;padding:8px max(3vw,14px) 22px}.dot small{bottom:-19px}.ear,.hintt{font-size:15px;margin:0;line-height:1.3}.dot{width:38px;height:38px;font-size:16px}.big{font-size:22px}.kb{height:max(130px,41dvh)}.freehead{padding-block:8px}.bignote{font-size:36px}}
 .free{display:flex;flex-direction:column;min-height:calc(100dvh - 80px)}
 </style>
 
@@ -398,7 +401,7 @@ function connOv(){showOv(`<div class="res wide">${connPanel()}<div class="acts">
 
 /* ---------- keyboard on screen ---------- */
 function kbHTML(lo=48,hi=72){const wh=[];for(let m=lo;m<=hi;m++)if(!isBlack(m))wh.push(m);const W=100/wh.length;
- let h=`<div class="kb" id="kb" role="group" aria-label="Piano keys">`;
+ let h=`<div class="kb ${wh.length>10?'full':''}" id="kb" role="group" aria-label="Piano keys">`;
  wh.forEach(m=>{h+=`<div class="w" data-m="${m}" style="--c:${col(m)}"><span class="fb"></span>${m===60?'<i class="mid">Middle C</i>':''}<b class="lab">${nm(m)}</b></div>`});
  for(let m=lo;m<=hi;m++)if(isBlack(m)){const i=wh.indexOf(m+1);h+=`<div class="b" data-m="${m}" style="left:calc(${i*W}% - ${W*.3}%);width:${W*.6}%"><span class="fb"></span></div>`}
  return h+'</div>'}
@@ -435,7 +438,9 @@ function begin(){hideOv();hush();L.started=true;L.spoke=false;lastAct=Date.now()
 function lessonV(){const l=L.les;return `<div class="lesson"><header class="lhead"><button class="btn" data-act="nav" data-v="home">Back</button><div><h2>${esc(l.t)}</h2><small>${l.song?esc(l.song)+' · '+esc(l.credit):esc(l.skill)}</small></div>
  <div class="acts">${l.find?'':'<button class="btn" data-act="listen">Listen</button>'}<button class="btn" data-act="sayagain">Say it again</button><button class="btn" data-act="restart">Restart</button></div></header>
  <div class="track" id="track"></div><div class="ask"><div id="hand"></div><div><p class="big" id="askt"></p><p class="hintt" id="hintt" aria-live="polite"></p><p class="ear" id="ear"></p></div></div>
- <div class="spacer"></div><div class="kbwrap ${S.settings.labels?'':'nolab'}">${kbHTML()}</div></div>`}
+ <div class="spacer"></div><div class="kbwrap ${S.settings.labels?'':'nolab'}">${kbHTML(...lessonKeys(l))}</div></div>`}
+/* On a phone, song lessons show only the octave they use, so the keys are wide enough for small fingers. */
+const lessonKeys=l=>innerWidth<=560&&!l.find?[12*(l.oct+1),12*(l.oct+2)]:[];
 function updL(k){if(!L||view!=='lesson')return;const at=k??L.i,it=L.items[Math.min(at,L.items.length-1)],l=L.les;
  $('#track').innerHTML=L.items.map((x,j)=>`<span class="dot ${j<at?'done':j===at?'now':''}" style="--c:${x.m!=null?col(x.m):'#5b5478'}">${x.m!=null?nm(x.m):j+1}${x.f?`<small>${x.f}</small>`:''}</span>`).join('');
  const now=$('#track .now');if(now)now.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});
@@ -463,7 +468,7 @@ function finish(){if(!L||L.done)return;L.done=true;const l=L.les,n=L.items.lengt
 const stairs=`<svg viewBox="0 0 420 262" class="stairs" role="img" aria-label="Seven colored keys rising like steps">${[0,2,4,5,7,9,11].map((pc,i)=>`<rect x="${14+i*57}" y="${196-i*26}" width="50" height="${60+i*26}" rx="12" fill="${COL[pc]}"/><rect x="${14+i*57}" y="${196-i*26}" width="50" height="12" rx="6" fill="#fff" opacity=".35"/><text x="${39+i*57}" y="244" text-anchor="middle" fill="#fff" font-size="24" font-weight="700" font-family="Fredoka,sans-serif">${NN[pc]}</text>`).join('')}<circle cx="${39+6*57}" cy="10" r="0" fill="none"/></svg>`;
 function profilesV(){return `<main class="band">${fam().banner?fam().banner():''}<div class="hero"><div><h1>Key Steps</h1><p class="big2 soft">Learn the piano one colored step at a time.</p>
  <h2 class="mt">Who's playing today?</h2><div class="players">${S.profiles.map(p=>`<button class="player" data-act="pick" data-id="${esc(p.id)}"><span class="av" style="background:${esc(p.color)}">${esc(p.avatar)}</span><b>${esc(p.name)}</b><small class="soft">${totalStars(p)} stars</small></button>`).join('')}
- <button class="player add" data-act="newp">+ Add player</button></div><button class="btn" data-act="nav" data-v="grownups">For grown-ups</button></div>${stairs}</div></main>`}
+ <button class="player add" data-act="newp">+ Add player</button></div><div class="acts"><button class="btn" data-act="nav" data-v="grownups">For grown-ups</button>${fam().panel?'<a class="btn link" href="../family-hub/">Family Hub</a>':''}</div></div>${stairs}</div></main>`}
 function topbar(){const t=cur.days[today()]||0,g=S.settings.goal*60;return `<header class="top"><button class="me" data-act="switch" aria-label="Switch player"><span class="av" style="background:${esc(cur.color)}">${esc(cur.avatar)}</span><b>${esc(cur.name)}</b></button>
  <div class="goal" id="goal"><span>Today: ${fmt(t)} of ${S.settings.goal} min</span><i><b style="width:${Math.min(100,t/g*100)}%"></b></i></div>
  <span class="pill">${totalStars(cur)} ★</span><span class="pill">${streak(cur)}-day streak</span><button class="pill conn ${IN.names.length||IN.mic?'on':''}" data-act="conn">${inLabel()}</button></header>`}
@@ -556,6 +561,8 @@ setInterval(()=>{if(!cur||!(view==='lesson'||view==='free')||document.hidden||Da
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();hush()}});
 
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+/* A new version replaces the open page by itself, but only on the player screen. */
+try{const sw=navigator.serviceWorker,had=sw&&sw.controller;if(had)sw.addEventListener('controllerchange',()=>{if(view==='profiles'&&$('#ov').hidden)location.reload()})}catch(e){}
 go(location.hash.slice(1)==='grownups'?'grownups':'profiles');
 // What sync.js may use.
 window.KeySteps={get S(){return S},get view(){return view},overlay:()=>!$('#ov').hidden,render,store,fix,STK,AVS,PCOL};
