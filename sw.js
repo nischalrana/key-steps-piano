@@ -1,4 +1,4 @@
-const C='keysteps-v17';
+const C='keysteps-v19';
 const FILES=['./','./index.html','./sync.js','./manifest.json','./icon.svg','./icon-192.png','./icon-512.png','./fonts/fredoka-latin.woff2','./fonts/fredoka-latin-ext.woff2'];
 // Shared with the Family Hub. Nice to have offline, but Key Steps installs fine without them.
 const HUB=['store.js','screen.js','cloud.js','config.js','firebase-bundle.js','lock.js','lock.css','unlock.js'].map(f=>'../family-hub/shared/'+f);

@@ -254,7 +254,9 @@ const DEMO=demoId(),PRE=DEMO?'demo:':'',KEY=PRE+'keysteps.v1';
 const AVS=['🐻','🐰','🦊','🐶','🐱','🐼','🦁','🐸'];
 const PCOL=['#2a9df4','#e8443a','#35a84a','#f28c28','#7b5cd6','#d9479a'];
 const STK=['🐢','🦊','🐸','🦁','🐙','🦄','🐝','🦋','🐬','🦉','🐳','🦖','🐧','🦒','🐞','🐨','🦜','🐠','🦔','🐯','🌈','🚀','🎈','🌟'];
-let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+/* A backup file could hold anything. Only names and the chosen voice may keep < > " ' or `, and those are escaped when shown. */
+const checked=(v,k)=>typeof v==='string'?(k==='name'||k==='voice'?v:v.replace(/[<>"'`]/g,'')):Array.isArray(v)?v.map(x=>checked(x,k)):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).filter(([n])=>n!=='__proto__'&&!/[<>"'`]/.test(n)).map(([n,x])=>[n,checked(x,n)])):v;
+let S=null;try{S=checked(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 if(!S||!Array.isArray(S.profiles))S={profiles:[],settings:{}};
 const DEF={voice:'',rate:.85,speak:true,labels:true,strict:false,unlockAll:false,goal:10,midiOk:false,micOn:false,micTrig:6};
 S.settings=Object.assign({},DEF,S.settings);
@@ -595,7 +597,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
 document.addEventListener('input',e=>{if(e.target.id==='trig')setTrig(posTrig(+e.target.value))});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.dataset.set){S.settings[t.dataset.set]=t.type==='checkbox'?t.checked:['voice'].includes(t.dataset.set)?t.value:+t.value;save();if(['voice','rate'].includes(t.dataset.set))say('Hi there! Let\'s play the piano together!',true)}
- if(t.id==='imp'&&t.files[0]){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.profiles))throw 0;pendingImport=d;
+ if(t.id==='imp'&&t.files[0]){const r=new FileReader();r.onload=()=>{try{const d=checked(JSON.parse(r.result));if(!Array.isArray(d.profiles))throw 0;pendingImport=d;
   showOv(`<div class="res"><h2>Restore backup?</h2><p>This replaces everything on this tablet with the backup's ${d.profiles.length} player${d.profiles.length===1?'':'s'}.</p><div class="acts"><button class="btn" data-act="closeov">Cancel</button><button class="btn go" data-act="doimport">Restore</button></div></div>`)}catch(x){showOv(`<div class="res"><h2>That file didn't work</h2><p>Choose a Key Steps backup file (.json).</p><button class="btn go" data-act="closeov">OK</button></div>`)}};r.readAsText(t.files[0]);t.value=''}});
 
 /* ---------- practice timer: counts only while playing ---------- */
