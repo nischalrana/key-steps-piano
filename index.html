@@ -610,7 +610,7 @@ try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serv
 try{const sw=navigator.serviceWorker,had=sw&&sw.controller;if(had)sw.addEventListener('controllerchange',()=>{if(view==='profiles'&&$('#ov').hidden)location.reload()})}catch(e){}
 go(location.hash.slice(1)==='grownups'?'grownups':'profiles');
 // What sync.js may use.
-window.KeySteps={demo:DEMO,get S(){return S},get view(){return view},get open(){return parentOK},overlay:()=>!$('#ov').hidden,render,store,fix,STK,AVS,PCOL};
+window.KeySteps={demo:DEMO,get S(){return S},get view(){return view},get open(){return parentOK},get player(){return cur&&cur.id},get played(){return lastAct},overlay:()=>!$('#ov').hidden,render,store,fix,STK,AVS,PCOL};
 }
 </script>
 <script type="module" src="sync.js"></script>
