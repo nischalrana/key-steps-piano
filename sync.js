@@ -80,6 +80,11 @@ function start() {
   }
   function create(kid) { const look = slices(kid).find(s => s.look)?.look || {}, n = KS.S.profiles.length, p = KS.fix({id: hub.newId(), name: kids().find(k => k.id === kid).name.slice(0, 20), avatar: KS.AVS.includes(look.avatar) ? look.avatar : KS.AVS[n % KS.AVS.length], color: KS.PCOL.includes(look.color) ? look.color : KS.PCOL[n % KS.PCOL.length], created: hub.today()}); KS.S.profiles.push(p); setLink(kid, p.id); return p; }
 
+  // Screen time for the hub's Parents tab: every screen while a linked player is picked, also when a real piano is played.
+  import(HUB + 'shared/screen.js').then(({track}) => track('piano', () => {
+    if (!KS.player || ['profiles', 'grownups'].includes(KS.view)) return [];
+    return kids().filter(k => links()[k.id] === KS.player).map(k => k.id);
+  }, () => KS.played), () => {}); // an older hub does not have it
   KS.limit = () => hub.settings().limitPiano || 0;
 
   let busy = false;
