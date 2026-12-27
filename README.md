@@ -7,6 +7,7 @@ A tablet app that teaches young children piano step by step, using colors and fi
 - Multiple player profiles with stars, stickers and badges
 - Grown-ups view (behind a times-table question) with practice time, skills learned and the notes children miss most
 - Hears the real keyboard through the tablet microphone, a USB-MIDI cable, or on-screen touch keys
+- A Family Hub button in the same corner of every screen, and a lesson left partway can be picked up again
 - Installs from Chrome as an app and works offline
 
 ## Install on an Android tablet

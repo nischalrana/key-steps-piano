@@ -28,7 +28,6 @@ h1{font-size:clamp(30px,4.5vw,46px)}h2{font-size:24px}h3{font-size:20px}
 .btn.go{background:var(--brand);border-color:var(--brand);color:#fff}.btn.big{min-height:60px;font-size:22px;padding:12px 34px}
 .btn.warn{color:var(--bad)}
 .acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.btn.link{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .soft{color:var(--soft)}.mt{margin-top:28px}
 .stars{color:var(--star);letter-spacing:2px;font-size:20px}.stars .off{color:var(--line)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -48,9 +47,22 @@ h1{font-size:clamp(30px,4.5vw,46px)}h2{font-size:24px}h3{font-size:20px}
 <div id="app"><main class="band"><h1>Key Steps</h1><p>Loading…</p></main></div>
 
 <style>
-.top{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:12px max(4vw,16px);border-bottom:2px solid var(--line);background:var(--card)}
-.me{display:flex;align-items:center;gap:10px;font-size:20px;min-height:48px}
-.goal{flex:1 1 200px;display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--soft)}
+.top,.status{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px max(3vw,12px);background:var(--card)}
+.top{border-bottom:2px solid var(--line)}
+.hubl{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:6px 16px 6px 12px;border-radius:14px;background:#1f3a56;color:#fff;font-weight:600;text-decoration:none;white-space:nowrap}
+.hubl svg{width:24px;height:24px;flex:none}
+.views{display:flex;gap:4px;padding:4px;border-radius:16px;background:var(--bg)}
+.views button{flex:1;min-height:44px;padding:4px 16px;border-radius:12px;font-weight:600;white-space:nowrap}
+.views [aria-current]{background:var(--brand);color:#fff}
+.me{display:flex;align-items:center;gap:10px;font-size:18px;min-height:48px;margin-left:auto;text-align:left;line-height:1.15}
+.me>span:last-child{min-width:0}.me b{display:block;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.me small{display:block;font-size:14px;color:var(--soft)}
+.status{padding-block:8px;border-bottom:2px solid var(--line)}
+.goal{flex:1 1 140px;display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--soft)}
+.quietl{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px}.quietl>*{min-height:44px;display:inline-flex;align-items:center;color:var(--soft);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:380px){.top{gap:8px}.top>.btn,.hubl{padding-inline:12px;font-size:16px}.me{gap:6px;font-size:16px}.me .av{width:36px;height:36px}.views button{padding-inline:6px}.lhead .acts .btn{font-size:15px;padding-inline:4px}}
+@media(max-width:700px){.top .views{order:5;flex:1 1 100%}}
+@media(max-height:500px){.top{padding-block:5px;flex-wrap:nowrap}.top .views{order:0;flex:0 1 auto}.views button{padding-inline:12px}.status{padding-block:3px}.goal{flex-direction:row;align-items:center}.goal i{flex:1}.me .av{width:38px;height:38px}}
+@media(max-height:500px) and (max-width:640px){.hubl span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}.hubl{padding-inline:12px}}
 .goal i{display:block;height:12px;border-radius:9px;background:var(--line);overflow:hidden}.goal i b{display:block;height:100%;background:var(--good);border-radius:9px}
 .pill{border:2px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:600;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center}
 .conn{color:var(--soft)}.conn.on{color:var(--good);border-color:var(--good)}
@@ -68,8 +80,9 @@ h1{font-size:clamp(30px,4.5vw,46px)}h2{font-size:24px}h3{font-size:20px}
 
 <style>
 .lesson{display:flex;flex-direction:column;min-height:100dvh}
-.lhead{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px max(3vw,14px);background:var(--card);border-bottom:2px solid var(--line)}
-.lhead>div:nth-child(2){flex:1 1 200px}.lhead small{color:var(--soft);font-size:14px}
+.lhead h2{flex:1 1 180px;font-size:22px}.lhead h2 small{display:block;color:var(--soft);font-size:14px;font-weight:400;margin-top:3px}
+@media(max-width:560px){.lhead h2{flex-basis:100%}.lhead .acts{gap:6px;width:100%}.lhead .acts .btn{flex:1;padding-inline:8px;font-size:16px}}
+@media(max-height:500px){.lhead h2 small{display:none}.lhead h2{flex:1 1 60px;font-size:18px;overflow:hidden;text-overflow:ellipsis}.lhead .btn{padding-inline:12px}.lhead .acts{flex-wrap:nowrap;width:auto}}
 .track{display:flex;gap:12px;overflow-x:auto;padding:18px max(3vw,14px) 30px;scroll-behavior:smooth}
 .dot{flex:none;width:52px;height:52px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-weight:700;font-size:20px;position:relative;opacity:.6;transition:transform .2s,opacity .2s}
 .dot small{position:absolute;bottom:-22px;color:var(--soft);font-size:14px}
@@ -104,8 +117,8 @@ h1{font-size:clamp(30px,4.5vw,46px)}h2{font-size:24px}h3{font-size:20px}
 .freehead{display:flex;flex-wrap:wrap;gap:20px;align-items:center;padding:18px max(3vw,14px)}
 .trail{display:flex;gap:8px;flex-wrap:wrap}.trail .dot{width:40px;height:40px;font-size:16px;opacity:1}
 @media(max-width:560px){.lab{width:24px;height:24px;font-size:13px}.kb.full .lab{width:20px;height:20px;font-size:11px}.kb.full .w{margin:0 1px}}
-@media(max-height:500px){.lesson{height:100dvh;min-height:0}.free{min-height:0}.lesson .spacer{min-height:0}.lhead{padding-block:5px}.lhead small,.lesson .hand{display:none}.track{flex:none;padding:8px max(3vw,14px) 22px}.dot small{bottom:-19px}.ear,.hintt{font-size:15px;margin:0;line-height:1.3}.dot{width:38px;height:38px;font-size:16px}.big{font-size:22px}.kb{height:max(130px,41dvh)}.freehead{padding-block:8px}.bignote{font-size:36px}}
-.free{display:flex;flex-direction:column;min-height:calc(100dvh - 80px)}
+@media(max-height:500px){.lesson{height:100dvh;min-height:0}.lesson .spacer{min-height:0}.lhead small,.lesson .hand{display:none}.track{flex:none;padding:8px max(3vw,14px) 22px}.dot small{bottom:-19px}.ear,.hintt{font-size:15px;margin:0;line-height:1.3}.dot{width:38px;height:38px;font-size:16px}.big{font-size:22px}.kb{height:max(130px,41dvh)}.freehead{padding-block:8px}.bignote{font-size:36px}}
+.freewrap{display:flex;flex-direction:column;min-height:100dvh}.free{display:flex;flex-direction:column;flex:1}
 </style>
 
 <style>
@@ -148,7 +161,7 @@ h1{font-size:clamp(30px,4.5vw,46px)}h2{font-size:24px}h3{font-size:20px}
 </style>
 
 <style>
-.narrow{max-width:760px}
+.narrow{max-width:760px}.narrow h1{margin-bottom:12px}
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
 .tabs .btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
@@ -250,7 +263,7 @@ const fix=p=>{for(const k of ['prog','days','miss'])p[k]=p[k]||{};for(const k of
 S.profiles.forEach(fix);
 const store=()=>{if(DEMO&&demoId()!==DEMO)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const fam=()=>window.KeySteps||{};
-const save=now=>{store();if(fam().onSave)fam().onSave(now===true)};
+const save=now=>{keepPart();store();if(fam().onSave)fam().onSave(now===true)};
 
 let cur=null,view='',L=null,lastAct=0,parentOK=false,gate=null,pSel=null,pendingImport=null;
 const st=(p,id)=>(p.prog[id]||{}).stars||0;
@@ -435,16 +448,21 @@ function buildItems(l){
 /* The daily limit from the Family Hub's Parents tab. It stops a new lesson from starting, never one in progress. */
 let more=0;
 const timeUp=()=>{const m=cur&&fam().limit?fam().limit():0;return !!m&&(cur.days[today()]||0)/60>=m+more};
-function rest(){go('home');const t='Great playing today! Your fingers did a wonderful job. Time for a break.';showOv(`<div class="res"><h2>Time for a break</h2><p class="big2">${t}</p><div class="acts"><button class="btn go" data-act="closeov">All done</button><button class="btn" data-act="more">Grown-up: 10 more minutes</button></div></div>`,'rest');say(t)}
+function rest(){go('home');const t='Great playing today! Your fingers did a wonderful job. Time for a break.';showOv(`<div class="res"><h2>Time for a break</h2><p class="big2">${t}</p><div class="acts"><button class="btn go" data-act="closeov">All done</button><button class="btn" data-act="more">Grown-up: 10 more minutes</button></div><div class="quietl"><a href="../family-hub/">Family Hub</a></div></div>`,'rest');say(t)}
 /* Read straight from this device, so the page is locked even before the Family Hub part has loaded. */
 const locked=()=>{try{const r=JSON.parse(localStorage.getItem(PRE+'fam:doc:lock'));return !!(r&&!r.x&&r.d&&r.d.hash)}catch(e){return false}};
 async function parent(){if(fam().askParent)return fam().askParent();showOv(`<div class="res"><h2>Still loading</h2><p>The Family Hub's PIN or pattern isn't ready yet. Check the connection and try again.</p><div class="acts"><button class="btn go" data-act="closeov">OK</button></div></div>`);return false}
 async function askMore(){if(fam().askParent||locked()){if(await parent()){more+=10;hideOv()}return}const a=12+rnd(7),b=6+rnd(3);showOv(`<form class="res" id="mf" data-x="${a*b}"><h2>Grown-ups only</h2><label>What is ${a} × ${b}?<input id="ma" inputmode="numeric" autocomplete="off" required></label><div class="acts"><button class="btn go">OK</button><button type="button" class="btn" data-act="closeov">Back</button></div></form>`,'rest')}
+/* A lesson left partway is kept with the player on this device, so leaving never loses the place. */
+function keepPart(){if(!L||!cur||L.done)return;if(L.i>=L.items.length)return finish();
+ if(L.i)cur.part={id:L.les.id,items:L.items,i:L.i,ok:L.ok,miss:L.miss,first:L.first};else if(L.fresh&&cur.part&&cur.part.id===L.les.id)delete cur.part}
+const partOf=id=>{const p=cur&&cur.part,l=p&&ALL.find(x=>x.id===p.id);return l&&(!id||p.id===id)&&Array.isArray(p.items)&&p.i>0&&p.i<p.items.length&&unlocked(l)?p:null};
 function openLesson(id){const l=ALL.find(x=>x.id===id);if(!l||!unlocked(l))return;if(timeUp())return rest();stopDemo();L={les:l,items:buildItems(l),i:0,first:true,ok:0,miss:0,done:false,demo:false,started:false};lastAct=Date.now();hideOv();go('lesson');intro()}
-function intro(){const l=L.les;showOv(`<div class="res"><h2>${esc(l.t)}</h2>${l.find?'':handSVG(l.hand,0)}<p class="big2">${esc(l.intro)}</p><div class="acts">${l.find?'':'<button class="btn" data-act="listen">Listen first</button>'}<button class="btn go big" data-act="begin">Start</button></div></div>`,'intro');say(l.intro)}
-function begin(){hideOv();hush();L.started=true;L.spoke=false;lastAct=Date.now();updL();say(L.les.find?L.items[0].say:'Ready? Let\'s go!')}
-function lessonV(){const l=L.les;return `<div class="lesson"><header class="lhead"><button class="btn" data-act="nav" data-v="home">Back</button><div><h2>${esc(l.t)}</h2><small>${l.song?esc(l.song)+' · '+esc(l.credit):esc(l.skill)}</small></div>
- <div class="acts">${l.find?'':'<button class="btn" data-act="listen">Listen</button>'}<button class="btn" data-act="sayagain">Say it again</button><button class="btn" data-act="restart">Restart</button></div></header>
+function intro(){const l=L.les,p=partOf(l.id);if(p){const t='Welcome back! Keep going from where you stopped?';showOv(`<div class="res"><h2>${esc(l.t)}</h2><p class="big2">${t}</p><div class="acts"><button class="btn" data-act="fresh">Start over</button><button class="btn go big" data-act="resume">Keep going</button></div>${ways()}</div>`,'intro');return say(t)}
+ showOv(`<div class="res"><h2>${esc(l.t)}</h2>${l.find?'':handSVG(l.hand,0)}<p class="big2">${esc(l.intro)}</p><div class="acts">${l.find?'':'<button class="btn" data-act="listen">Listen first</button>'}<button class="btn go big" data-act="begin">Start</button></div>${ways()}</div>`,'intro');say(l.intro)}
+function begin(){hideOv();hush();L.started=true;L.fresh=true;L.spoke=false;lastAct=Date.now();updL();say(L.les.find?L.items[0].say:'Ready? Let\'s go!')}
+function lessonV(){const l=L.les;return `<div class="lesson"><header class="top lhead">${hubLink()}<button class="btn" data-act="nav" data-v="home">← Lessons</button><h2>${esc(l.t)}<small>${l.song?esc(l.song)+' · '+esc(l.credit):esc(l.skill)}</small></h2>
+ <div class="acts">${l.find?'':'<button class="btn" data-act="listen">Listen</button>'}<button class="btn" data-act="sayagain">Hear again</button><button class="btn" data-act="restart">Start over</button></div></header>
  <div class="track" id="track"></div><div class="ask"><div id="hand"></div><div><p class="big" id="askt"></p><p class="hintt" id="hintt" aria-live="polite"></p><p class="ear" id="ear"></p></div></div>
  <div class="spacer"></div><div class="kbwrap ${S.settings.labels?'':'nolab'}">${kbHTML(...lessonKeys(l))}</div></div>`}
 /* On a phone, song lessons show only the octave they use, so the keys are wide enough for small fingers. */
@@ -461,7 +479,7 @@ function demo(){if(!L||L.les.find)return;hideOv();hush();stopDemo();L.demo=true;
  L.items.forEach((x,j)=>{tone(x.m,x.d*b*.9,t);L.timers.push(setTimeout(()=>{updL(j);flash(x.m,'good')},t*1000));t+=x.d*b});
  L.timers.push(setTimeout(()=>{if(!L)return;L.demo=false;L.timers=null;updL();if(!L.started){L.started=true;say('Now it\'s your turn!')}},t*1000+300))}
 function stopDemo(){if(L&&L.timers){L.timers.forEach(clearTimeout);L.timers=null;L.demo=false}}
-function finish(){if(!L||L.done)return;L.done=true;const l=L.les,n=L.items.length,pct=Math.round(L.ok/n*100),s=pct>=90?3:pct>=70?2:1,p=cur.prog[l.id]||{};
+function finish(){if(!L||L.done)return;L.done=true;if(cur.part&&cur.part.id===L.les.id)delete cur.part;const l=L.les,n=L.items.length,pct=Math.round(L.ok/n*100),s=pct>=90?3:pct>=70?2:1,p=cur.prog[l.id]||{};
  const wasDone=unitDone(l.u),first3=s===3&&!(p.stars>=3);
  cur.prog[l.id]={stars:Math.max(p.stars||0,s),best:Math.max(p.best||0,pct),plays:(p.plays||0)+1,last:today()};
  let stk=null,badge=null;if(first3&&cur.stickers.length<STK.length){stk=STK[cur.stickers.length];cur.stickers.push(stk)}
@@ -470,30 +488,35 @@ function finish(){if(!L||L.done)return;L.done=true;const l=L.les,n=L.items.lengt
  const head=s===3?'Amazing!':s===2?'Great job!':'You did it!';say(s===3?'Yay! Three stars! You are a piano superstar!':s===2?'Great job! You got two stars!':'You did it! I am so proud of you. Let\'s play again for more stars!');
  const nx=ALL[ALL.indexOf(l)+1];
  showOv(`<div class="res"><div class="bigstars">${starStr(s)}</div><h2>${head}</h2><p class="big2">${L.ok} of ${n} right on the first try</p>${stk?`<p class="got">New sticker! <span class="stk">${stk}</span></p>`:''}${badge?`<p class="got">New badge: <b>${esc(badge)}</b></p>`:''}
- <div class="acts"><button class="btn" data-act="restart">Play again</button>${nx&&unlocked(nx)?`<button class="btn go" data-act="open" data-id="${nx.id}">Next lesson</button>`:''}<button class="btn" data-act="nav" data-v="home">Map</button></div></div>`,'res')}
+ <div class="acts"><button class="btn" data-act="restart">Play again</button>${nx&&unlocked(nx)?`<button class="btn go" data-act="open" data-id="${nx.id}">Next lesson</button>`:''}</div>${ways()}</div>`,'res')}
 
 /* ---------- screens ---------- */
 const stairs=`<svg viewBox="0 0 420 262" class="stairs" role="img" aria-label="Seven colored keys rising like steps">${[0,2,4,5,7,9,11].map((pc,i)=>`<rect x="${14+i*57}" y="${196-i*26}" width="50" height="${60+i*26}" rx="12" fill="${COL[pc]}"/><rect x="${14+i*57}" y="${196-i*26}" width="50" height="12" rx="6" fill="#fff" opacity=".35"/><text x="${39+i*57}" y="244" text-anchor="middle" fill="#fff" font-size="24" font-weight="700" font-family="Fredoka,sans-serif">${NN[pc]}</text>`).join('')}<circle cx="${39+6*57}" cy="10" r="0" fill="none"/></svg>`;
-function profilesV(){return `<main class="band">${fam().banner?fam().banner():''}<div class="hero"><div><h1>Key Steps</h1><p class="big2 soft">Learn the piano one colored step at a time.</p>
+const HOUSE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.500 11.200h2.800V20a1 1 0 0 0 1 1h4v-6h3.400v6h4a1 1 0 0 0 1-1v-8.800h2.800z" fill="currentColor"/></svg>';
+/* The way back to the Family Hub. It sits in the same corner of every screen. */
+const hubLink=()=>`<a class="hubl" href="../family-hub/">${HOUSE}<span>Family Hub</span></a>`;
+const ways=()=>'<div class="quietl"><button data-act="nav" data-v="home">Back to lessons</button><a href="../family-hub/">Family Hub</a></div>';
+function profilesV(){return `<header class="top">${hubLink()}<button class="btn" style="margin-left:auto" data-act="nav" data-v="grownups">For grown-ups</button></header><main class="band">${fam().banner?fam().banner():''}<div class="hero"><div><h1>Key Steps</h1><p class="big2 soft">Learn the piano one colored step at a time.</p>
  <h2 class="mt">Who's playing today?</h2><div class="players">${S.profiles.map(p=>`<button class="player" data-act="pick" data-id="${esc(p.id)}"><span class="av" style="background:${esc(p.color)}">${esc(p.avatar)}</span><b>${esc(p.name)}</b><small class="soft">${totalStars(p)} stars</small></button>`).join('')}
- <button class="player add" data-act="newp">+ Add player</button></div><div class="acts"><button class="btn" data-act="nav" data-v="grownups">For grown-ups</button>${fam().panel?'<a class="btn link" href="../family-hub/">Family Hub</a>':''}</div></div>${stairs}</div></main>`}
-function topbar(){const t=cur.days[today()]||0,g=S.settings.goal*60;return `<header class="top"><button class="me" data-act="switch" aria-label="Switch player"><span class="av" style="background:${esc(cur.color)}">${esc(cur.avatar)}</span><b>${esc(cur.name)}</b></button>
- <div class="goal" id="goal"><span>Today: ${fmt(t)} of ${S.settings.goal} min</span><i><b style="width:${Math.min(100,t/g*100)}%"></b></i></div>
- <span class="pill">${totalStars(cur)} ★</span><button class="pill conn ${IN.names.length||IN.mic?'on':''}" data-act="conn">${inLabel()}</button></header>`}
-function homeV(){const nx=nextUp();const ban=(!IN.mic&&!IN.names.length)?(micBlocked()?`<button class="banner bad" data-act="conn"><b>The microphone is blocked</b>, so the app can't hear your piano. Tap here to fix it.</button>`:`<button class="banner" data-act="conn"><b>Playing on a real piano?</b> Tap here to turn on the microphone so the app can hear you.</button>`):'';return topbar()+`<main class="band">${ban}<div class="homehead"><h1>${nx?'Next step: '+esc(nx.t):'Every lesson done!'}</h1><div class="acts">${nx?`<button class="btn go big" data-act="open" data-id="${nx.id}">Start</button>`:''}<button class="btn" data-act="nav" data-v="free">Free play</button><button class="btn" data-act="nav" data-v="stickers">Stickers ${cur.stickers.length}</button></div></div>
+ <button class="player add" data-act="newp">+ Add player</button></div></div>${stairs}</div></main>`}
+function topbar(){const t=cur.days[today()]||0,g=S.settings.goal*60;return `<header class="top">${hubLink()}<nav class="views" aria-label="Piano">${[['home','Lessons'],['free','Free play'],['stickers','Stickers']].map(([v,n])=>`<button data-act="nav" data-v="${v}" ${view===v?'aria-current="page"':''}>${n}</button>`).join('')}</nav><button class="me" data-act="switch" aria-label="${esc(cur.name)}, ${totalStars(cur)} stars. Change player"><span class="av" style="background:${esc(cur.color)}">${esc(cur.avatar)}</span><span><b>${esc(cur.name)}</b><small>${totalStars(cur)} ★</small></span></button></header>
+ <div class="status"><div class="goal" id="goal"><span>Today: ${fmt(t)} of ${S.settings.goal} min</span><i><b style="width:${Math.min(100,t/g*100)}%"></b></i></div>
+ <button class="pill conn ${IN.names.length||IN.mic?'on':''}" data-act="conn">${inLabel()}</button></div>`}
+function homeV(){const part=partOf(),nx=part?ALL.find(l=>l.id===part.id):nextUp();const ban=(!IN.mic&&!IN.names.length)?(micBlocked()?`<button class="banner bad" data-act="conn"><b>The microphone is blocked</b>, so the app can't hear your piano. Tap here to fix it.</button>`:`<button class="banner" data-act="conn"><b>Playing on a real piano?</b> Tap here to turn on the microphone so the app can hear you.</button>`):'';return topbar()+`<main class="band">${ban}<div class="homehead"><h1>${part?'Keep going: '+esc(nx.t):nx?'Next step: '+esc(nx.t):'Every lesson done!'}</h1><div class="acts">${nx?`<button class="btn go big" data-act="open" data-id="${nx.id}">${part?'Keep going':'Start'}</button>`:''}</div></div>
  ${U.map((u,i)=>`<section class="unit"><h2><span class="num">${i+1}</span>${esc(u.title)}${unitDone(u)?` <span class="badge">${esc(u.badge)}</span>`:''}</h2><div class="stones">${u.lessons.map(l=>{const ok=unlocked(l);return `<button class="stone ${nx===l?'next':''}" data-act="open" data-id="${l.id}" ${ok?'':'disabled'}><b>${esc(l.t)}</b><small>${l.song?'Song · ':''}${l.find?'Find the keys':l.hand==='L'?'Left hand':'Right hand'}</small>${ok?starStr(starsOf(l.id)):'<small>Locked</small>'}</button>`}).join('')}</div></section>`).join('')}</main>`}
-function freeV(){return topbar()+`<main class="free"><div class="freehead"><button class="btn" data-act="nav" data-v="home">Back</button><p class="bignote" id="bn">Play any key!</p><div class="trail" id="trail"></div></div><div class="spacer"></div><div class="kbwrap ${S.settings.labels?'':'nolab'}">${kbHTML()}</div></main>`}
+function freeV(){return `<div class="freewrap">${topbar()}<main class="free"><div class="freehead"><p class="bignote" id="bn">Play any key!</p><div class="trail" id="trail"></div></div><div class="spacer"></div><div class="kbwrap ${S.settings.labels?'':'nolab'}">${kbHTML()}</div></main></div>`}
 const trail=[];
 function freeNote(m){const bn=$('#bn');if(!bn)return;bn.textContent=nm(m);bn.style.color=isBlack(m)?'var(--ink)':col(m);trail.push(m);if(trail.length>12)trail.shift();
  $('#trail').innerHTML=trail.map(x=>`<span class="dot" style="--c:${isBlack(x)?'#3a3550':col(x)}">${nm(x)}</span>`).join('')}
-function stickV(){const n=cur.stickers.length;return topbar()+`<main class="band"><div class="homehead"><h1>${n} of ${STK.length} stickers</h1><button class="btn" data-act="nav" data-v="home">Back</button></div><p class="soft">Get three stars on a lesson for the first time to win a sticker.</p>
+function stickV(){const n=cur.stickers.length;return topbar()+`<main class="band"><div class="homehead"><h1>${n} of ${STK.length} stickers</h1></div><p class="soft">Get three stars on a lesson for the first time to win a sticker.</p>
  <div class="stk-grid">${STK.map((s,i)=>`<div class="stkc ${i<n?'':'lock'}">${i<n?s:'?'}</div>`).join('')}</div><h2 class="mt">Badges</h2>
  <div class="badges">${U.map(u=>`<div class="bdg ${cur.badges.includes(u.badge)?'':'lock'}"><b>${esc(u.badge)}</b><small>Finish “${esc(u.title)}”</small></div>`).join('')}</div></main>`}
 
 /* ---------- grown-ups ---------- */
+const grownBar=()=>`<header class="top">${hubLink()}<button class="btn" data-act="back">← Players</button></header>`;
 function grownV(){
- if(!parentOK&&locked())return `<main class="band narrow"><button class="btn" data-act="back">Back</button><h1 class="mt">For grown-ups</h1><p class="big2">Enter your Family Hub PIN or pattern to open this page.</p><div class="acts mt"><button class="btn go" data-act="unlock">Continue</button></div></main>`;
- if(!parentOK){if(!gate)gate={a:3+rnd(7),b:4+rnd(6)};return `<main class="band narrow"><button class="btn" data-act="back">Back</button><h1 class="mt">For grown-ups</h1><p class="big2">What is ${gate.a} × ${gate.b}?</p><form id="gf" class="acts mt"><input id="ga" inputmode="numeric" autocomplete="off" aria-label="Answer" style="width:140px"><button class="btn go">Enter</button></form><p class="hintt" id="gm"></p></main>`}
+ if(!parentOK&&locked())return `${grownBar()}<main class="band narrow"><h1>For grown-ups</h1><p class="big2">Enter your Family Hub PIN or pattern to open this page.</p><div class="acts mt"><button class="btn go" data-act="unlock">Continue</button></div></main>`;
+ if(!parentOK){if(!gate)gate={a:3+rnd(7),b:4+rnd(6)};return `${grownBar()}<main class="band narrow"><h1>For grown-ups</h1><p class="big2">What is ${gate.a} × ${gate.b}?</p><form id="gf" class="acts mt"><input id="ga" inputmode="numeric" autocomplete="off" aria-label="Answer" style="width:140px"><button class="btn go">Enter</button></form><p class="hintt" id="gm"></p></main>`}
  const p=S.profiles.find(x=>x.id===pSel)||cur||S.profiles[0];const s=S.settings;
  let body='<p class="mt">No players yet. Add one from the start screen.</p>';
  if(p){const d=[],now=new Date();for(let i=13;i>=0;i--){const x=new Date(now);x.setDate(now.getDate()-i);d.push({k:dk(x),l:'SMTWTFS'[x.getDay()],s:p.days[dk(x)]||0})}
@@ -504,7 +527,7 @@ function grownV(){
   <section class="panel"><h2>Skills learned</h2><table class="stack"><thead><tr><th>Skill</th><th>Lesson</th><th>Status</th><th>Best</th><th>Played</th><th>Last</th></tr></thead><tbody>${U.map(u=>`<tr class="unitrow"><td colspan="6">${esc(u.title)}${unitDone(u,p)?' · badge earned':''}</td></tr>`+u.lessons.map(l=>{const r=p.prog[l.id]||{},z=r.stars||0;return `<tr><td>${esc(l.skill)}</td><td>${esc(l.t)}</td><td><span class="tag ${z>=3?'m':z?'p':'x'}">${z>=3?'Mastered':z?'Practicing':'Not started'}</span></td><td class="n">${r.best!=null?r.best+'%':''}</td><td class="n">${r.plays?r.plays+'×':''}</td><td class="n">${r.last||''}</td></tr>`}).join('')).join('')}</tbody></table><p class="soft">Mastered means 3 stars: at least 90% of notes right on the first try.</p></section>
   <section class="panel"><h2>Notes to practice</h2>${miss.length?miss.map(([pc,n])=>`<span class="chip" style="--c:${COL[pc]||'#3a3550'}"><i></i>${[1,3].includes(+pc)?'Black keys (family of 2)':[6,8,10].includes(+pc)?'Black keys (family of 3)':NN[pc]+' ('+CW[pc]+')'} · missed ${n}×</span>`).join(''):'<p class="soft">No missed notes yet.</p>'}</section>
   <section class="panel"><h2>Recent lessons</h2>${p.log.length?`<table class="stack"><thead><tr><th>Date</th><th>Lesson</th><th>Score</th><th>Stars</th></tr></thead><tbody>${p.log.slice(0,10).map(r=>`<tr><td>${esc(r.d)}</td><td>${esc((ALL.find(l=>l.id===r.id)||{}).t||r.id)}</td><td class="n">${r.pct}%</td><td>${starStr(r.s)}</td></tr>`).join('')}</tbody></table>`:'<p class="soft">Nothing played yet.</p>'}</section>`}
- return `<main class="band"><div class="homehead"><h1>For grown-ups</h1><button class="btn" data-act="back">Done</button></div>
+ return grownBar()+`<main class="band"><h1>For grown-ups</h1>
  <div class="tabs">${S.profiles.map(x=>`<button class="btn" data-act="psel" data-id="${esc(x.id)}" aria-pressed="${p&&x.id===p.id}">${esc(x.avatar)} ${esc(x.name)}</button>`).join('')}</div>${body}
  <section class="panel" id="connbox">${connPanel()}</section>
  ${fam().panel?fam().panel():''}
@@ -523,11 +546,20 @@ function grownV(){
 function showOv(h,kind=''){const o=$('#ov');o.innerHTML=h;o.dataset.kind=kind;o.hidden=false;const f=o.querySelector('input,.btn.go');if(f)setTimeout(()=>f.focus(),30)}
 function hideOv(){const o=$('#ov');o.hidden=true;o.innerHTML='';o.dataset.kind=''}
 const VIEWS={profiles:profilesV,home:homeV,lesson:lessonV,free:freeV,stickers:stickV,grownups:grownV};
-function go(v){if(v!=='lesson'&&L){stopDemo();L=null}if(v!=='grownups'){parentOK=false;gate=null}
+/* The device's Back button goes up one step: lesson, then lessons, then players, then out to the Family Hub.
+   d is how deep a screen is; n is how many steps inside the app came before it. */
+const DEEP={profiles:0,home:1,free:1,stickers:1,grownups:1,lesson:2};
+const at=()=>{const h=history.state;return h&&h.n>=0?h:{d:DEEP[view]||0,n:0}};
+let landing=null;
+function route(v){const a=at(),d=DEEP[v],put=(f,n)=>history[f]({d,n},'','#'+v);
+ try{if(d>a.d)put('pushState',a.n+1);else if(d<a.d&&a.n>=a.d-d){landing=v;history.go(d-a.d)}else put('replaceState',a.n)}catch(e){}}
+function go(v,pop){if(v!=='lesson'&&L){save(true);stopDemo();L=null}if(v!=='grownups'){parentOK=false;gate=null}
  if(['home','free','stickers','lesson'].includes(v)&&!cur)v='profiles';if(v==='lesson'&&!L)v='home';
- view=v;if(location.hash.slice(1)!==v){try{location.hash=v}catch(e){}}render()}
-function render(){hush();if($('#ov').dataset.kind!=='conn')hideOv();$('#app').innerHTML=VIEWS[view]();if(view==='lesson')updL();scrollTo(0,0)}
-addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==view&&VIEWS[h])go(h)});
+ if(!pop||v!==pop)route(v);view=v;render()}
+function render(){hush();const f=document.activeElement,tab=f&&f.closest&&f.closest('.views');if($('#ov').dataset.kind!=='conn')hideOv();$('#app').innerHTML=VIEWS[view]();if(view==='lesson')updL();scrollTo(0,0);if(tab){const t=$('.views [aria-current]');if(t)t.focus({preventScroll:true})}}
+addEventListener('popstate',()=>{const h=location.hash.slice(1);
+ if(landing){const v=landing;landing=null;try{history.replaceState({d:DEEP[v],n:at().n},'','#'+v)}catch(e){}return}
+ if(VIEWS[h]&&h!==view)go(h,h)});
 
 function newPlayer(){const i=S.profiles.length;showOv(`<form class="res" id="npf"><h2>New player</h2><label>Name<input id="npn" maxlength="20" required autocomplete="off"></label>
  <b>Pick an animal</b><div class="choices" data-g="av">${AVS.map((a,j)=>`<button type="button" class="ch ${j===i%AVS.length?'sel':''}" data-act="choose" data-v="${a}" aria-label="Animal ${j+1}">${a}</button>`).join('')}</div>
@@ -536,10 +568,12 @@ function newPlayer(){const i=S.profiles.length;showOv(`<form class="res" id="npf
 
 const ACT={
  pick:b=>{cur=S.profiles.find(p=>p.id===b.dataset.id);audio();if(IN.perm==='granted'&&!IN.mic&&!IN.names.length&&!EMBED)S.settings.micOn=true;if(S.settings.midiOk&&!IN.acc)connectMidi();if(S.settings.micOn&&!IN.mic)toggleMic();go('home')},
- newp:newPlayer, closeov:()=>{const k=$('#ov').dataset.kind;hideOv();if(k==='conn'&&view==='home')render()}, switch:()=>go('profiles'), nav:b=>b.dataset.v==='free'&&timeUp()?rest():go(b.dataset.v), more:askMore, unlock:async()=>{if(await parent()&&view==='grownups'){parentOK=true;gate=null;pSel=cur?cur.id:null;render()}}, back:()=>go(cur?'home':'profiles'),
+ resume:()=>{const p=partOf(L.les.id);if(!p)return begin();stopDemo();Object.assign(L,{items:p.items,i:p.i,ok:p.ok,miss:p.miss,first:p.first,started:true,spoke:false});hideOv();hush();lastAct=Date.now();updL();ACT.sayagain()},
+ fresh:()=>{delete cur.part;save();intro()},
+ newp:newPlayer, closeov:()=>{const k=$('#ov').dataset.kind;hideOv();if(k==='conn'&&view==='home')render()}, switch:()=>go('profiles'), nav:b=>b.dataset.v==='free'&&timeUp()?rest():go(b.dataset.v), more:askMore, unlock:async()=>{if(await parent()&&view==='grownups'){parentOK=true;gate=null;pSel=cur?cur.id:null;render()}}, back:()=>go('profiles'),
  choose:b=>{b.parentElement.querySelectorAll('.ch').forEach(x=>x.classList.toggle('sel',x===b))},
  open:b=>openLesson(b.dataset.id), begin, listen:demo,
- restart:()=>{if(!L)return;if(L.done&&timeUp())return rest();stopDemo();const l=L.les;hideOv();L={les:l,items:buildItems(l),i:0,first:true,ok:0,miss:0,done:false,demo:false,started:true};render();if(l.find)say(L.items[0].say)},
+ restart:()=>{if(!L)return;if(L.done&&timeUp())return rest();stopDemo();const l=L.les;hideOv();L={les:l,items:buildItems(l),i:0,first:true,ok:0,miss:0,done:false,demo:false,started:true,fresh:true};render();if(l.find)say(L.items[0].say)},
  sayagain:()=>{if(!L)return;const it=L.items[L.i];if(!L.started)return say(L.les.intro);say(it&&it.m!=null?'Finger '+it.f+'. Note '+nm(it.m)+'.':it?it.say:'')},
  tryvoice:()=>say('Hi there! I\'m so happy you\'re here. Let\'s play the piano together!',true),conn:connOv, midi:connectMidi, mic:toggleMic, autocal:autoCal, trigreset:()=>{setTrig(6);calMsg('Back to the default sensitivity.')},
  mtest:()=>{IN.test={ok:{},wrong:[]};const r=document.getElementById('mtestrow');if(r)r.innerHTML=testRow();calMsg(IN.mic?'Play C, D, E, F, G slowly, one at a time.':'Tap Use microphone first, then play C, D, E, F, G.')},
@@ -569,6 +603,7 @@ let ticks=0;
 setInterval(()=>{if(!cur||!(view==='lesson'||view==='free')||document.hidden||Date.now()-lastAct>60000)return;const k=today();cur.days[k]=(cur.days[k]||0)+1;if(view==='free'&&timeUp()){save();return rest()}
  if(++ticks%10===0){save();const g=$('#goal');if(g){const t=cur.days[k],G=S.settings.goal*60;g.innerHTML=`<span>Today: ${fmt(t)} of ${S.settings.goal} min</span><i><b style="width:${Math.min(100,t/G*100)}%"></b></i>`}}},1000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();hush()}});
+addEventListener('pagehide',()=>{save(true);hush()});
 
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 /* A new version replaces the open page by itself, but only on the player screen. */
