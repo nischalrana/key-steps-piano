@@ -1,13 +1,16 @@
 const C='keysteps-v18';
-const FILES=['./','./index.html','./sync.js','./manifest.json','./icon.svg','./icon-192.png','./icon-512.png'];
+const FILES=['./','./index.html','./sync.js','./manifest.json','./icon.svg','./icon-192.png','./icon-512.png','./fonts/fredoka-latin.woff2','./fonts/fredoka-latin-ext.woff2'];
 // Shared with the Family Hub. Nice to have offline, but Key Steps installs fine without them.
 const HUB=['store.js','games.js','screen.js','cloud.js','config.js','firebase-bundle.js','lock.js','lock.css','unlock.js'].map(f=>'../family-hub/shared/'+f);
-self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'}))).then(()=>Promise.allSettled(HUB.map(f=>c.add(f))))));self.skipWaiting()});
+// Some hosts send index.html on to the folder's own address. A browser refuses a saved copy that was sent on, so keep a plain one.
+const plain=r=>r.redirected?new Response(r.body,{status:r.status,headers:r.headers}):r;
+const get=async(c,f)=>{const r=await fetch(new Request(f,{cache:'reload'}));if(!r.ok)throw Error(f);await c.put(f,plain(r))};
+self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(FILES.map(f=>get(c,f))).then(()=>Promise.allSettled(HUB.map(f=>c.add(f))))));self.skipWaiting()});
 // Only old Key Steps files are cleared. Other apps at this web address keep theirs.
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('keysteps-')&&k!==C).map(k=>caches.delete(k)))));self.clients.claim()});
-const keep=(req,res)=>{if(res.ok||res.type==='opaque'){const cp=res.clone();caches.open(C).then(c=>c.put(req,cp))}return res};
+const keep=(req,res)=>{if(res.ok||res.type==='opaque'){const cp=plain(res.clone());caches.open(C).then(c=>c.put(req,cp))}return res};
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);
- // Database traffic goes straight through. Only this site's files and the web font are kept.
- if(e.request.method!=='GET'||(u.origin!==location.origin&&!/^fonts\.g/.test(u.hostname)))return;
+ // Database traffic goes straight through. Only this site's files are kept.
+ if(e.request.method!=='GET'||u.origin!==location.origin)return;
  if(e.request.url.includes('/family-hub/')){e.respondWith(fetch(e.request).then(r=>keep(e.request,r)).catch(()=>caches.match(e.request).then(r=>r||Response.error())));return}
  e.respondWith(caches.open(C).then(c=>c.match(e.request)).then(r=>r||fetch(e.request).then(x=>keep(e.request,x)).catch(()=>caches.match('./index.html'))))});

@@ -7,8 +7,6 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#2a9df4">
 <link rel="icon" href="icon.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: warm, patient, one step at a time — a kind teacher for 5–6 year olds
    IDEA: a staircase of colored keys; each lesson is one step up
@@ -17,6 +15,8 @@
    LAYOUT: lesson = track of notes, a hand, the keyboard; everything big enough for small fingers */
 :root{color-scheme:only light;--bg:light-dark(#fff7ea,#17162a);--card:light-dark(#ffffff,#24233d);--ink:light-dark(#2a2340,#f3efff);--soft:light-dark(#6c6484,#b6afd3);--line:light-dark(#efe2cb,#38365a);--brand:#2a9df4;--good:#2fa648;--bad:#e8443a;--star:#f5b400;--skin:light-dark(#f3e6ff,#3b3860);--skinl:light-dark(#d9c6f2,#55507e)}
 *{box-sizing:border-box;min-width:0}
+@font-face{font-family:Fredoka;font-weight:400 700;font-display:swap;src:url(fonts/fredoka-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Fredoka;font-weight:400 700;font-display:swap;src:url(fonts/fredoka-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,"Nunito","Trebuchet MS",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
 input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 14px;min-height:48px}
@@ -370,7 +370,7 @@ async function toggleMic(){
 }
 function refreshIn(){document.querySelectorAll('.conn').forEach(b=>{b.textContent=inLabel();b.classList.toggle('on',!!(IN.names.length||IN.mic))});
  const ov=$('#ov');if(!ov.hidden&&ov.dataset.kind==='conn')connOv();if(view==='grownups'&&parentOK){const cp=$('#connbox');if(cp)cp.innerHTML=connPanel()}}
-const APPURL='https://nischalrana.github.io/key-steps-piano/';
+const APPURL=location.origin+location.pathname;
 const EMBED=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 const UA=navigator.userAgent,CROS=/CrOS/.test(UA),ANDROID=/Android/.test(UA);
 IN.perm='unknown';
@@ -382,7 +382,7 @@ function micHelp(){
  if(!window.isSecureContext)return `<div class="warn"><b>Chrome only allows the microphone on secure (https) pages.</b> Open <a href="${APPURL}">${APPURL}</a> instead.</div>`;
  if(IN.sysBlock)return `<div class="warn"><b>The device itself is blocking the microphone.</b><ol class="help">${CROS?'<li>Open ChromeOS <b>Settings → Security and privacy → Privacy controls</b> and turn <b>Microphone access</b> on.</li><li>Open Quick Settings (bottom-right clock) and make sure the mic isn\'t muted.</li>':ANDROID?'<li>Open Android <b>Settings → Apps → Chrome → Permissions → Microphone</b> and choose <b>Allow</b>.</li><li>Pull down Quick Settings and make sure <b>Microphone access</b> is on.</li>':'<li>Check the computer\'s privacy settings allow Chrome to use the microphone.</li>'}<li>Come back here and tap <b>Use microphone</b>.</li></ol></div>`;
  if(IN.perm==='denied')return `<div class="warn"><b>Chrome has blocked the microphone for Key Steps.</b> Chrome won't ask again by itself, so you need to allow it once:<ol class="help">${ANDROID?
-  '<li>In Chrome, tap <b>⋮ → Settings → Site settings → Microphone</b>.</li><li>Find <b>nischalrana.github.io</b> (under Blocked) and set it to <b>Allow</b>.</li><li>Installed app: long-press the Key Steps icon → <b>App info → Permissions → Microphone → Allow</b>.</li>':
+  '<li>In Chrome, tap <b>⋮ → Settings → Site settings → Microphone</b>.</li><li>Find <b>${location.hostname}</b> (under Blocked) and set it to <b>Allow</b>.</li><li>Installed app: long-press the Key Steps icon → <b>App info → Permissions → Microphone → Allow</b>.</li>':
   '<li>Click the <b>tune icon</b> (or lock) at the left end of the address bar. In the installed app, click the <b>⋮</b> at the top, then <b>App info</b>.</li><li>Turn <b>Microphone</b> on (or set it to <b>Allow</b>).</li>'}<li>Reload the app, then tap <b>Use microphone</b>.</li></ol></div>`;
  if(IN.perm==='prompt'&&!IN.mic)return `<p class="soft">When you tap <b>Use microphone</b>, Chrome will ask for permission. Choose <b>Allow</b> (or <b>Allow on every visit</b>).</p>`;
  if(IN.perm==='granted')return `<p class="soft">Microphone permission: allowed ✓</p>`;
@@ -466,10 +466,10 @@ function buildItems(l){
 /* The daily limit from the Family Hub's Parents tab. It stops a new lesson from starting, never one in progress. */
 let more=0;
 const timeUp=()=>{const m=cur&&fam().limit?fam().limit():0;return !!m&&(cur.days[today()]||0)/60>=m+more};
-function rest(){go('home');const t='Great playing today! Your fingers did a wonderful job. Time for a break.';showOv(`<div class="res"><h2>Time for a break</h2><p class="big2">${t}</p><div class="acts"><button class="btn go" data-act="closeov">All done</button><button class="btn" data-act="more">Grown-up: 10 more minutes</button></div><div class="quietl"><a href="../family-hub/">Family Hub</a></div></div>`,'rest');say(t)}
+function rest(){go('home');const t='Great playing today! Your fingers did a wonderful job. Time for a break.';showOv(`<div class="res"><h2>Time for a break</h2><p class="big2">${t}</p><div class="acts"><button class="btn go" data-act="closeov">All done</button><button class="btn" data-act="more">Grown-up: 10 more minutes</button></div><div class="quietl"><a href="../family-hub/">FridgeFort</a></div></div>`,'rest');say(t)}
 /* Read straight from this device, so the page is locked even before the Family Hub part has loaded. */
 const locked=()=>{try{const r=JSON.parse(localStorage.getItem(PRE+'fam:doc:lock'));return !!(r&&!r.x&&r.d&&r.d.hash)}catch(e){return false}};
-async function parent(){if(fam().askParent)return fam().askParent();showOv(`<div class="res"><h2>Still loading</h2><p>The Family Hub's PIN or pattern isn't ready yet. Check the connection and try again.</p><div class="acts"><button class="btn go" data-act="closeov">OK</button></div></div>`);return false}
+async function parent(){if(fam().askParent)return fam().askParent();showOv(`<div class="res"><h2>Still loading</h2><p>The FridgeFort PIN or pattern isn't ready yet. Check the connection and try again.</p><div class="acts"><button class="btn go" data-act="closeov">OK</button></div></div>`);return false}
 async function askMore(){if(fam().askParent||locked()){if(await parent()){more+=10;hideOv()}return}const a=12+rnd(7),b=6+rnd(3);showOv(`<form class="res" id="mf" data-x="${a*b}"><h2>Grown-ups only</h2><label>What is ${a} × ${b}?<input id="ma" inputmode="numeric" autocomplete="off" required></label><div class="acts"><button class="btn go">OK</button><button type="button" class="btn" data-act="closeov">Back</button></div></form>`,'rest')}
 /* A lesson left partway is kept with the player on this device, so leaving never loses the place. */
 function keepPart(){if(!L||!cur||L.done)return;if(L.i>=L.items.length)return finish();
@@ -512,8 +512,8 @@ function finish(){if(!L||L.done)return;L.done=true;if(cur.part&&cur.part.id===L.
 const stairs=`<svg viewBox="0 0 420 262" class="stairs" role="img" aria-label="Seven colored keys rising like steps">${[0,2,4,5,7,9,11].map((pc,i)=>`<rect x="${14+i*57}" y="${196-i*26}" width="50" height="${60+i*26}" rx="12" fill="${COL[pc]}"/><rect x="${14+i*57}" y="${196-i*26}" width="50" height="12" rx="6" fill="#fff" opacity=".35"/><text x="${39+i*57}" y="244" text-anchor="middle" fill="#fff" font-size="24" font-weight="700" font-family="Fredoka,sans-serif">${NN[pc]}</text>`).join('')}<circle cx="${39+6*57}" cy="10" r="0" fill="none"/></svg>`;
 const HOUSE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.500 11.200h2.800V20a1 1 0 0 0 1 1h4v-6h3.400v6h4a1 1 0 0 0 1-1v-8.800h2.800z" fill="currentColor"/></svg>';
 /* The way back to the Family Hub. It sits in the same corner of every screen. */
-const hubLink=()=>`<a class="hubl" href="../family-hub/">${HOUSE}<span>Family Hub</span></a>`;
-const ways=()=>'<div class="quietl"><button data-act="nav" data-v="home">Back to lessons</button><a href="../family-hub/">Family Hub</a></div>';
+const hubLink=()=>`<a class="hubl" href="../family-hub/">${HOUSE}<span>FridgeFort</span></a>`;
+const ways=()=>'<div class="quietl"><button data-act="nav" data-v="home">Back to lessons</button><a href="../family-hub/">FridgeFort</a></div>';
 function profilesV(){return `<header class="top">${hubLink()}<button class="btn" style="margin-left:auto" data-act="nav" data-v="grownups">For grown-ups</button></header><main class="band">${fam().banner?fam().banner():''}<div class="hero"><div><h1>Key Steps</h1><p class="big2 soft">Learn the piano one colored step at a time.</p>
  <h2 class="mt">Who's playing today?</h2><div class="players">${S.profiles.map(p=>`<button class="player" data-act="pick" data-id="${esc(p.id)}"><span class="av" style="background:${esc(p.color)}">${esc(p.avatar)}</span><b>${esc(p.name)}</b><small class="soft">${totalStars(p)} stars</small></button>`).join('')}
  <button class="player add" data-act="newp">+ Add player</button></div></div>${stairs}</div></main>`}
@@ -533,7 +533,7 @@ function stickV(){const n=cur.stickers.length;return topbar()+`<main class="band
 /* ---------- grown-ups ---------- */
 const grownBar=()=>`<header class="top">${hubLink()}<button class="btn" data-act="back">← Players</button></header>`;
 function grownV(){
- if(!parentOK&&locked())return `${grownBar()}<main class="band narrow"><h1>For grown-ups</h1><p class="big2">Enter your Family Hub PIN or pattern to open this page.</p><div class="acts mt"><button class="btn go" data-act="unlock">Continue</button></div></main>`;
+ if(!parentOK&&locked())return `${grownBar()}<main class="band narrow"><h1>For grown-ups</h1><p class="big2">Enter your FridgeFort PIN or pattern to open this page.</p><div class="acts mt"><button class="btn go" data-act="unlock">Continue</button></div></main>`;
  if(!parentOK){if(!gate)gate={a:3+rnd(7),b:4+rnd(6)};return `${grownBar()}<main class="band narrow"><h1>For grown-ups</h1><p class="big2">What is ${gate.a} × ${gate.b}?</p><form id="gf" class="acts mt"><input id="ga" inputmode="numeric" autocomplete="off" aria-label="Answer" style="width:140px"><button class="btn go">Enter</button></form><p class="hintt" id="gm"></p></main>`}
  const p=S.profiles.find(x=>x.id===pSel)||cur||S.profiles[0];const s=S.settings;
  let body='<p class="mt">No players yet. Add one from the start screen.</p>';
@@ -558,7 +558,7 @@ function grownV(){
  <label class="tog"><span>Daily practice goal</span><select data-set="goal">${[5,10,15,20,30].map(v=>`<option value="${v}" ${s.goal===v?'selected':''}>${v} minutes</option>`).join('')}</select></label>
  <p class="soft">Tip: put small colored dot stickers on your keyboard's C D E F G A B keys (red, orange, yellow, green, blue, purple, pink) to match the app.</p></section>
  <section class="panel"><h2>Players and backup</h2><div class="acts">${p?`<button class="btn warn" data-act="delp" data-id="${esc(p.id)}">Delete ${esc(p.name)}</button>`:''}<button class="btn" data-act="export">Back up progress</button><label class="btn" style="display:inline-flex;align-items:center">Restore backup<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
- <p class="soft">${fam().panel?'Progress is saved on this device, and matched with your other devices through the Family Hub.':'Progress is saved on this tablet only.'} Make a backup now and then.</p></section></main>`}
+ <p class="soft">${fam().panel?'Progress is saved on this device, and matched with your other devices through FridgeFort.':'Progress is saved on this tablet only.'} Make a backup now and then.</p></section></main>`}
 
 /* ---------- overlay & routing ---------- */
 function showOv(h,kind=''){const o=$('#ov');o.innerHTML=h;o.dataset.kind=kind;o.hidden=false;const f=o.querySelector('input,.btn.go');if(f)setTimeout(()=>f.focus(),30)}
