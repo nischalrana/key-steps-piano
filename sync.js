@@ -4,7 +4,8 @@
    Each device sends only what was done on that device (its "own" part). What a child sees is their own
    part plus everyone else's, so practice minutes are never counted twice. A linked player carries:
      _k  the Family Hub player it is linked to
-     _o  what other devices had added the last time things were matched */
+     _o  what other devices had added the last time things were matched
+     _d  the name this device used in the hub then. The hub changes it at sign-out */
 const KS = window.KeySteps, HUB = '../family-hub/';
 let hub, cloud;
 try {
@@ -16,11 +17,11 @@ if (hub && KS) try { const u = await import(HUB + 'shared/unlock.js'); KS.askPar
 if (hub && KS) start();
 
 function start() {
-  const {store, kids, local, device} = hub, LINK = 'fam:piano';
+  const {store, kids, local} = hub, LINK = 'fam:piano';
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const links = () => { try { return JSON.parse(local.get(LINK) || '{}'); } catch { return {}; } };
   const setLink = (kid, v) => { const l = links(); if (v) l[kid] = v; else delete l[kid]; local.set(LINK, JSON.stringify(l)); };
-  const id = kid => `prog.piano.${kid}.${device}`;
+  const id = (kid, d = hub.device) => `prog.piano.${kid}.${d}`;
   const slices = kid => store.all('prog').filter(s => s.game === 'piano' && s.kid === kid);
   const real = s => !!s.les;                         // slices from before this version only hold star totals
   const profile = pid => KS.S.profiles.find(p => p.id === pid);
@@ -61,15 +62,25 @@ function start() {
     p.days = all.days; p.miss = all.miss; p.badges = all.badges;
     p.stickers = KS.STK.slice(0, Math.max(Math.min(p.stickers.length, KS.STK.length), Object.values(all.les).filter(x => x.stars >= 3).length));
     p.log = all.log.sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0).slice(0, 60);
-    if (others) p._o = {les: others.les, days: others.days, miss: others.miss, badges: others.badges}; else { delete p._o; delete p._k; }
+    if (others) p._o = {les: others.les, days: others.days, miss: others.miss, badges: others.badges}; else { delete p._o; delete p._k; delete p._d; }
   }
   const pack = (kid, p, me) => { const stars = Object.values(p.prog).reduce((a, x) => a + (x.stars || 0), 0); return {kid, game: 'piano', c: {}, skills: {}, badges: {}, cr: {}, map: {}, hats: {}, best: {stars, badges: p.badges.length}, look: {avatar: p.avatar, color: p.color}, ...me}; };
 
+  /* The hub gives this device a new name at sign-out. A player saved under one of its earlier names is finished there first.
+     That part then counts as another device's, and anything already saved under the new name stays as it is. */
+  function moved(kid, p) {
+    let names; try { names = JSON.parse(local.get('fam:device.was')) || []; } catch { names = []; }
+    const old = p._d || names[0]; if (p._k !== kid || old === hub.device || !names.includes(old)) return;
+    const was = store.get(id(kid, old)), next = pack(kid, p, ownPart(p, was)); if (JSON.stringify(next) !== JSON.stringify(was)) store.set(id(kid, old), 'prog', next);
+    const mine = slices(kid).filter(s => s.id === id(kid)), rest = combine(slices(kid).filter(s => s.id !== id(kid))), all = combine(slices(kid));
+    all.log = [...combine(mine).log, ...rest.log.map(r => ({...r, o: 1}))]; fill(p, all, rest);
+  }
   function match(kid, p) {
+    moved(kid, p);
     const was = store.get(id(kid)); let me = ownPart(p, p._k === kid ? was : null); if (p._k !== kid) me = larger(me, was);
     const others = combine(slices(kid).filter(s => s.id !== id(kid))), otherLog = others.log.map(r => ({...r, o: 1}));
     const all = combine([...slices(kid).filter(s => s.id !== id(kid)), me]);
-    all.log = [...me.log, ...otherLog]; p._k = kid; fill(p, all, others);
+    all.log = [...me.log, ...otherLog]; p._k = kid; p._d = hub.device; fill(p, all, others);
     const next = pack(kid, p, me); if (JSON.stringify(next) !== JSON.stringify(was)) store.set(id(kid), 'prog', next);
   }
   /* Takes a player off a child, leaving it with only what was done on this device. */
@@ -89,7 +100,7 @@ function start() {
 
   let busy = false;
   function matchAll() {
-    if (busy) return; busy = true;
+    if (busy || !KS.ours()) return; busy = true;   // never mix two families' players
     try {
       for (const k of kids()) { let l = links()[k.id]; if (l === '-') continue; let p = profile(l);
         if (!p) p = KS.S.profiles.find(x => !linkedIds().includes(x.id) && x.name.trim().toLowerCase() === k.name.trim().toLowerCase());
@@ -107,7 +118,7 @@ function start() {
 
   const free = () => KS.S.profiles.filter(p => !linkedIds().includes(p.id)), openKids = () => kids().filter(k => !links()[k.id]);
   KS.banner = () => (local.get('fam:uid') && free().length && openKids().length) ? '<button class="banner" data-act="nav" data-v="grownups"><b>Match your players.</b> Grown-ups: open this, then scroll to FridgeFort.</button>' : '';
-  const STATE = {demo: 'This is a demo family. Nothing here is real or saved online.', off: 'The FridgeFort database is not set up yet.', 'signed-out': 'Not signed in on this device.', live: 'In sync with your other devices.', syncing: 'Syncing now.', starting: 'Connecting.', offline: 'Offline. Changes will be sent later.', error: 'There is a sync problem. Open FridgeFort for details.'};
+  const STATE = {demo: hub.demo?.guest ? 'Guest play is on. What guests do is not saved online, and is erased when guest play ends.' : hub.demo?.word === 'trial' ? 'This is a trial. Everything stays in this browser.' : 'This is a demo family. Nothing here is real or saved online.', off: 'The FridgeFort database is not set up yet.', 'signed-out': 'Not signed in on this device.', live: 'In sync with your other devices.', syncing: 'Syncing now.', starting: 'Connecting.', offline: 'Offline. Changes will be sent later.', error: 'There is a sync problem. Open FridgeFort for details.'};
   KS.panel = () => `<section class="panel" id="fampanel"><h2>FridgeFort</h2><p>${STATE[cloud.cloud.state]}</p><p class="soft">Choose who each FridgeFort player is on this device.</p>${kids().map(k => { const l = links()[k.id], p = profile(l); return `<label class="tog"><span>${esc(k.name)}</span><select id="fam-${esc(k.id)}" data-fam="${esc(k.id)}" style="max-width:60%"><option value="-">Not on this device</option>${KS.S.profiles.map(x => `<option value="${esc(x.id)}" ${p === x ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}<option value="+">Add as a new player</option></select></label>`; }).join('')}<div class="acts"><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit;margin-top:12px" href="${HUB}">Open FridgeFort</a></div></section>`;
   document.addEventListener('change', e => { const kid = e.target.dataset?.fam; if (!kid) return; const v = e.target.value, old = links()[kid]; if (v === old) return;
     for (const k of kids()) if (k.id !== kid && links()[k.id] === v) unlink(k.id, true);          // moved from another child: undo the mix-up
@@ -118,6 +129,6 @@ function start() {
   KS.onDelete = pid => { for (const [k, v] of Object.entries(links())) if (v === pid) setLink(k, '-'); };
 
   matchAll(); if (calm() || (KS.view === 'grownups' && !KS.open)) KS.render();
-  let shown = ''; cloud.cloud.on(c => { if (c.state !== shown) { shown = c.state; if (KS.view === 'grownups' && !KS.overlay() && document.getElementById('fampanel') && !document.getElementById('fampanel').contains(document.activeElement)) document.getElementById('fampanel').outerHTML = KS.panel(); } });
+  let shown = ''; cloud.cloud.on(c => { if (KS.follow()) return; if (c.state !== shown) { shown = c.state; if (KS.view === 'grownups' && !KS.overlay() && document.getElementById('fampanel') && !document.getElementById('fampanel').contains(document.activeElement)) document.getElementById('fampanel').outerHTML = KS.panel(); } });
   cloud.startCloud();
 }

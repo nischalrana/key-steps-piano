@@ -18,6 +18,8 @@ A tablet app that teaches young children piano step by step, using colors and fi
 
 Progress is stored on the device. If you are signed in to the [Family Hub](https://github.com/nischalrana/family-hub), it also matches across your devices (`sync.js`). Choose who is who under **For grown-ups** → **Family Hub**. Use **Back up progress** now and then.
 
+If another family signs in to the hub on the same device, this family's players are set aside and hidden. They come back when this family signs in again.
+
 ## Deploy
 
 Every push to `main` deploys to GitHub Pages through `.github/workflows/pages.yml`
