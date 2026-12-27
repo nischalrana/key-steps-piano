@@ -89,7 +89,7 @@ function start() {
 
   let busy = false;
   function matchAll() {
-    if (busy) return; busy = true;
+    if (busy || !KS.ours()) return; busy = true;   // never mix two families' players
     try {
       for (const k of kids()) { let l = links()[k.id]; if (l === '-') continue; let p = profile(l);
         if (!p) p = KS.S.profiles.find(x => !linkedIds().includes(x.id) && x.name.trim().toLowerCase() === k.name.trim().toLowerCase());
@@ -107,7 +107,7 @@ function start() {
 
   const free = () => KS.S.profiles.filter(p => !linkedIds().includes(p.id)), openKids = () => kids().filter(k => !links()[k.id]);
   KS.banner = () => (local.get('fam:uid') && free().length && openKids().length) ? '<button class="banner" data-act="nav" data-v="grownups"><b>Match your players.</b> Grown-ups: open this, then scroll to Family Hub.</button>' : '';
-  const STATE = {demo: 'This is a demo family. Nothing here is real or saved online.', off: 'The Family Hub database is not set up yet.', 'signed-out': 'Not signed in on this device.', live: 'In sync with your other devices.', syncing: 'Syncing now.', starting: 'Connecting.', offline: 'Offline. Changes will be sent later.', error: 'There is a sync problem. Open the Family Hub for details.'};
+  const STATE = {demo: hub.demo?.guest ? 'Guest play is on. What guests do is not saved online, and is erased when guest play ends.' : hub.demo?.word === 'trial' ? 'This is a trial. Everything stays in this browser.' : 'This is a demo family. Nothing here is real or saved online.', off: 'The Family Hub database is not set up yet.', 'signed-out': 'Not signed in on this device.', live: 'In sync with your other devices.', syncing: 'Syncing now.', starting: 'Connecting.', offline: 'Offline. Changes will be sent later.', error: 'There is a sync problem. Open the Family Hub for details.'};
   KS.panel = () => `<section class="panel" id="fampanel"><h2>Family Hub</h2><p>${STATE[cloud.cloud.state]}</p><p class="soft">Choose who each Family Hub player is on this device.</p>${kids().map(k => { const l = links()[k.id], p = profile(l); return `<label class="tog"><span>${esc(k.name)}</span><select id="fam-${esc(k.id)}" data-fam="${esc(k.id)}" style="max-width:60%"><option value="-">Not on this device</option>${KS.S.profiles.map(x => `<option value="${esc(x.id)}" ${p === x ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}<option value="+">Add as a new player</option></select></label>`; }).join('')}<div class="acts"><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit;margin-top:12px" href="${HUB}">Open the Family Hub</a></div></section>`;
   document.addEventListener('change', e => { const kid = e.target.dataset?.fam; if (!kid) return; const v = e.target.value, old = links()[kid]; if (v === old) return;
     for (const k of kids()) if (k.id !== kid && links()[k.id] === v) unlink(k.id, true);          // moved from another child: undo the mix-up
@@ -118,6 +118,6 @@ function start() {
   KS.onDelete = pid => { for (const [k, v] of Object.entries(links())) if (v === pid) setLink(k, '-'); };
 
   matchAll(); if (calm() || (KS.view === 'grownups' && !KS.open)) KS.render();
-  let shown = ''; cloud.cloud.on(c => { if (c.state !== shown) { shown = c.state; if (KS.view === 'grownups' && !KS.overlay() && document.getElementById('fampanel') && !document.getElementById('fampanel').contains(document.activeElement)) document.getElementById('fampanel').outerHTML = KS.panel(); } });
+  let shown = ''; cloud.cloud.on(c => { if (KS.follow()) return; if (c.state !== shown) { shown = c.state; if (KS.view === 'grownups' && !KS.overlay() && document.getElementById('fampanel') && !document.getElementById('fampanel').contains(document.activeElement)) document.getElementById('fampanel').outerHTML = KS.panel(); } });
   cloud.startCloud();
 }

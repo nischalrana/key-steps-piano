@@ -254,14 +254,32 @@ const DEMO=demoId(),PRE=DEMO?'demo:':'',KEY=PRE+'keysteps.v1';
 const AVS=['🐻','🐰','🦊','🐶','🐱','🐼','🦁','🐸'];
 const PCOL=['#2a9df4','#e8443a','#35a84a','#f28c28','#7b5cd6','#d9479a'];
 const STK=['🐢','🦊','🐸','🦁','🐙','🦄','🐝','🦋','🐬','🦉','🐳','🦖','🐧','🦒','🐞','🐨','🦜','🐠','🦔','🐯','🌈','🚀','🎈','🌟'];
-let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+/* Each family's players stay apart when more than one family signs in to the Family Hub on this device.
+   OWN names the signed-in family these players belong to ('' when nobody is signed in). When that changes, the players and
+   their links to hub players are set aside under OF+family, and come back when that family signs in again.
+   Players made before anyone signed in join the family that signs in. Settings such as the voice belong to the device. */
+const OWN='keysteps.family',OF='keysteps.of.',LINK='fam:piano';
+const signedIn=()=>localStorage.getItem('fam:uid')||'';
+function settle(){
+ const l=localStorage,now=signedIn(),was=l.getItem(OWN);if(was===now)return now;
+ const read=k=>{try{return JSON.parse(l.getItem(k))||{}}catch(e){return {}}},s=read(KEY);let ps=Array.isArray(s.profiles)?s.profiles:[],links=read(LINK);
+ if(was){l.setItem(OF+was,JSON.stringify({profiles:ps,links}));ps=[];links={}}
+ const back=now?read(OF+now):{};if(Array.isArray(back.profiles)){ps=back.profiles.concat(ps);links=back.links||{}}
+ l.setItem(KEY,JSON.stringify({...s,profiles:ps}));l.setItem(LINK,JSON.stringify(links));l.setItem(OWN,now);if(now)l.removeItem(OF+now);
+ return now}
+// MINE stays null if the browser refuses to save. Then nobody's players are shown.
+let MINE=null;if(!DEMO)try{MINE=settle()}catch(e){}
+const ours=()=>{try{return !!DEMO||(MINE!==null&&signedIn()===MINE&&localStorage.getItem(OWN)===MINE)}catch(e){return false}};
+// The family changed while this page was open: start again with the right players.
+const follow=()=>{if(DEMO||MINE===null||ours())return false;location.reload();return true};
+let S=null;if(DEMO||MINE!==null)try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!Array.isArray(S.profiles))S={profiles:[],settings:{}};
 const DEF={voice:'',rate:.85,speak:true,labels:true,strict:false,unlockAll:false,goal:10,midiOk:false,micOn:false,micTrig:6};
 S.settings=Object.assign({},DEF,S.settings);
 if(S.settings.micSens){S.settings.micTrig={low:20,med:6,high:2.5}[S.settings.micSens]||6;delete S.settings.micSens}
 const fix=p=>{for(const k of ['prog','days','miss'])p[k]=p[k]||{};for(const k of ['stickers','badges','log'])p[k]=p[k]||[];return p};
 S.profiles.forEach(fix);
-const store=()=>{if(DEMO&&demoId()!==DEMO)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const store=()=>{if(DEMO&&demoId()!==DEMO)return;try{if(!DEMO&&(MINE===null||localStorage.getItem(OWN)!==MINE))return;localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const fam=()=>window.KeySteps||{};
 const save=now=>{keepPart();store();if(fam().onSave)fam().onSave(now===true)};
 
@@ -602,7 +620,8 @@ document.addEventListener('change',e=>{const t=e.target;
 let ticks=0;
 setInterval(()=>{if(!cur||!(view==='lesson'||view==='free')||document.hidden||Date.now()-lastAct>60000)return;const k=today();cur.days[k]=(cur.days[k]||0)+1;if(view==='free'&&timeUp()){save();return rest()}
  if(++ticks%10===0){save();const g=$('#goal');if(g){const t=cur.days[k],G=S.settings.goal*60;g.innerHTML=`<span>Today: ${fmt(t)} of ${S.settings.goal} min</span><i><b style="width:${Math.min(100,t/G*100)}%"></b></i>`}}},1000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){save();hush()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){save();hush()}else follow()});
+addEventListener('storage',e=>{if(e.key==='fam:uid'||e.key===OWN||e.key===null)follow()});addEventListener('pageshow',e=>{if(e.persisted)follow()});
 addEventListener('pagehide',()=>{save(true);hush()});
 
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
@@ -610,7 +629,7 @@ try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serv
 try{const sw=navigator.serviceWorker,had=sw&&sw.controller;if(had)sw.addEventListener('controllerchange',()=>{if(view==='profiles'&&$('#ov').hidden)location.reload()})}catch(e){}
 go(location.hash.slice(1)==='grownups'?'grownups':'profiles');
 // What sync.js may use.
-window.KeySteps={demo:DEMO,get S(){return S},get view(){return view},get open(){return parentOK},get player(){return cur&&cur.id},get played(){return lastAct},overlay:()=>!$('#ov').hidden,render,store,fix,STK,AVS,PCOL};
+window.KeySteps={demo:DEMO,ours,follow,get S(){return S},get view(){return view},get open(){return parentOK},get player(){return cur&&cur.id},get played(){return lastAct},overlay:()=>!$('#ov').hidden,render,store,fix,STK,AVS,PCOL};
 }
 </script>
 <script type="module" src="sync.js"></script>
