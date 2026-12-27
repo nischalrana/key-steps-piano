@@ -235,7 +235,9 @@ const U=[
 const ALL=[];U.forEach(u=>u.lessons.forEach(l=>{l.u=u;l.hand=l.hand||u.hand||'R';l.oct=l.oct??u.oct??4;ALL.push(l)}));
 
 /* ---------- saved data ---------- */
-const KEY='keysteps.v1';
+/* While the Family Hub is showing a demo family, players are read and saved under "demo:" so the real ones are never touched. */
+const demoId=()=>{try{const d=JSON.parse(localStorage.getItem('hubdemo'));return d&&d.setup&&d.until>Date.now()&&d.id||''}catch(e){return ''}};
+const DEMO=demoId(),PRE=DEMO?'demo:':'',KEY=PRE+'keysteps.v1';
 const AVS=['🐻','🐰','🦊','🐶','🐱','🐼','🦁','🐸'];
 const PCOL=['#2a9df4','#e8443a','#35a84a','#f28c28','#7b5cd6','#d9479a'];
 const STK=['🐢','🦊','🐸','🦁','🐙','🦄','🐝','🦋','🐬','🦉','🐳','🦖','🐧','🦒','🐞','🐨','🦜','🐠','🦔','🐯','🌈','🚀','🎈','🌟'];
@@ -246,7 +248,7 @@ S.settings=Object.assign({},DEF,S.settings);
 if(S.settings.micSens){S.settings.micTrig={low:20,med:6,high:2.5}[S.settings.micSens]||6;delete S.settings.micSens}
 const fix=p=>{for(const k of ['prog','days','miss'])p[k]=p[k]||{};for(const k of ['stickers','badges','log'])p[k]=p[k]||[];return p};
 S.profiles.forEach(fix);
-const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const store=()=>{if(DEMO&&demoId()!==DEMO)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const fam=()=>window.KeySteps||{};
 const save=now=>{store();if(fam().onSave)fam().onSave(now===true)};
 
@@ -435,7 +437,7 @@ let more=0;
 const timeUp=()=>{const m=cur&&fam().limit?fam().limit():0;return !!m&&(cur.days[today()]||0)/60>=m+more};
 function rest(){go('home');const t='Great playing today! Your fingers did a wonderful job. Time for a break.';showOv(`<div class="res"><h2>Time for a break</h2><p class="big2">${t}</p><div class="acts"><button class="btn go" data-act="closeov">All done</button><button class="btn" data-act="more">Grown-up: 10 more minutes</button></div></div>`,'rest');say(t)}
 /* Read straight from this device, so the page is locked even before the Family Hub part has loaded. */
-const locked=()=>{try{const r=JSON.parse(localStorage.getItem('fam:doc:lock'));return !!(r&&!r.x&&r.d&&r.d.hash)}catch(e){return false}};
+const locked=()=>{try{const r=JSON.parse(localStorage.getItem(PRE+'fam:doc:lock'));return !!(r&&!r.x&&r.d&&r.d.hash)}catch(e){return false}};
 async function parent(){if(fam().askParent)return fam().askParent();showOv(`<div class="res"><h2>Still loading</h2><p>The Family Hub's PIN or pattern isn't ready yet. Check the connection and try again.</p><div class="acts"><button class="btn go" data-act="closeov">OK</button></div></div>`);return false}
 async function askMore(){if(fam().askParent||locked()){if(await parent()){more+=10;hideOv()}return}const a=12+rnd(7),b=6+rnd(3);showOv(`<form class="res" id="mf" data-x="${a*b}"><h2>Grown-ups only</h2><label>What is ${a} × ${b}?<input id="ma" inputmode="numeric" autocomplete="off" required></label><div class="acts"><button class="btn go">OK</button><button type="button" class="btn" data-act="closeov">Back</button></div></form>`,'rest')}
 function openLesson(id){const l=ALL.find(x=>x.id===id);if(!l||!unlocked(l))return;if(timeUp())return rest();stopDemo();L={les:l,items:buildItems(l),i:0,first:true,ok:0,miss:0,done:false,demo:false,started:false};lastAct=Date.now();hideOv();go('lesson');intro()}
@@ -573,7 +575,7 @@ try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serv
 try{const sw=navigator.serviceWorker,had=sw&&sw.controller;if(had)sw.addEventListener('controllerchange',()=>{if(view==='profiles'&&$('#ov').hidden)location.reload()})}catch(e){}
 go(location.hash.slice(1)==='grownups'?'grownups':'profiles');
 // What sync.js may use.
-window.KeySteps={get S(){return S},get view(){return view},get open(){return parentOK},overlay:()=>!$('#ov').hidden,render,store,fix,STK,AVS,PCOL};
+window.KeySteps={demo:DEMO,get S(){return S},get view(){return view},get open(){return parentOK},overlay:()=>!$('#ov').hidden,render,store,fix,STK,AVS,PCOL};
 }
 </script>
 <script type="module" src="sync.js"></script>
