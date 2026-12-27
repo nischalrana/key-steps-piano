@@ -4,7 +4,8 @@
    Each device sends only what was done on that device (its "own" part). What a child sees is their own
    part plus everyone else's, so practice minutes are never counted twice. A linked player carries:
      _k  the Family Hub player it is linked to
-     _o  what other devices had added the last time things were matched */
+     _o  what other devices had added the last time things were matched
+     _d  the name this device used in the hub then. The hub changes it at sign-out */
 const KS = window.KeySteps, HUB = '../family-hub/';
 let hub, cloud;
 try {
@@ -16,11 +17,11 @@ if (hub && KS) try { const u = await import(HUB + 'shared/unlock.js'); KS.askPar
 if (hub && KS) start();
 
 function start() {
-  const {store, kids, local, device} = hub, LINK = 'fam:piano';
+  const {store, kids, local} = hub, LINK = 'fam:piano';
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const links = () => { try { return JSON.parse(local.get(LINK) || '{}'); } catch { return {}; } };
   const setLink = (kid, v) => { const l = links(); if (v) l[kid] = v; else delete l[kid]; local.set(LINK, JSON.stringify(l)); };
-  const id = kid => `prog.piano.${kid}.${device}`;
+  const id = (kid, d = hub.device) => `prog.piano.${kid}.${d}`;
   const slices = kid => store.all('prog').filter(s => s.game === 'piano' && s.kid === kid);
   const real = s => !!s.les;                         // slices from before this version only hold star totals
   const profile = pid => KS.S.profiles.find(p => p.id === pid);
@@ -61,15 +62,25 @@ function start() {
     p.days = all.days; p.miss = all.miss; p.badges = all.badges;
     p.stickers = KS.STK.slice(0, Math.max(Math.min(p.stickers.length, KS.STK.length), Object.values(all.les).filter(x => x.stars >= 3).length));
     p.log = all.log.sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0).slice(0, 60);
-    if (others) p._o = {les: others.les, days: others.days, miss: others.miss, badges: others.badges}; else { delete p._o; delete p._k; }
+    if (others) p._o = {les: others.les, days: others.days, miss: others.miss, badges: others.badges}; else { delete p._o; delete p._k; delete p._d; }
   }
   const pack = (kid, p, me) => { const stars = Object.values(p.prog).reduce((a, x) => a + (x.stars || 0), 0); return {kid, game: 'piano', c: {}, skills: {}, badges: {}, cr: {}, map: {}, hats: {}, best: {stars, badges: p.badges.length}, look: {avatar: p.avatar, color: p.color}, ...me}; };
 
+  /* The hub gives this device a new name at sign-out. A player saved under one of its earlier names is finished there first.
+     That part then counts as another device's, and anything already saved under the new name stays as it is. */
+  function moved(kid, p) {
+    let names; try { names = JSON.parse(local.get('fam:device.was')) || []; } catch { names = []; }
+    const old = p._d || names[0]; if (p._k !== kid || old === hub.device || !names.includes(old)) return;
+    const was = store.get(id(kid, old)), next = pack(kid, p, ownPart(p, was)); if (JSON.stringify(next) !== JSON.stringify(was)) store.set(id(kid, old), 'prog', next);
+    const mine = slices(kid).filter(s => s.id === id(kid)), rest = combine(slices(kid).filter(s => s.id !== id(kid))), all = combine(slices(kid));
+    all.log = [...combine(mine).log, ...rest.log.map(r => ({...r, o: 1}))]; fill(p, all, rest);
+  }
   function match(kid, p) {
+    moved(kid, p);
     const was = store.get(id(kid)); let me = ownPart(p, p._k === kid ? was : null); if (p._k !== kid) me = larger(me, was);
     const others = combine(slices(kid).filter(s => s.id !== id(kid))), otherLog = others.log.map(r => ({...r, o: 1}));
     const all = combine([...slices(kid).filter(s => s.id !== id(kid)), me]);
-    all.log = [...me.log, ...otherLog]; p._k = kid; fill(p, all, others);
+    all.log = [...me.log, ...otherLog]; p._k = kid; p._d = hub.device; fill(p, all, others);
     const next = pack(kid, p, me); if (JSON.stringify(next) !== JSON.stringify(was)) store.set(id(kid), 'prog', next);
   }
   /* Takes a player off a child, leaving it with only what was done on this device. */
