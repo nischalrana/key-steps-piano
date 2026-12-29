@@ -8,6 +8,7 @@
 <link rel="manifest" href="../family-hub/manifest.webmanifest">
 <meta name="theme-color" content="#2a9df4">
 <link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="../family-hub/shared/fit.css"><script type="module" src="../family-hub/shared/fit.js"></script>
 <style>
 /* VOICE: warm, patient, one step at a time — a kind teacher for 5–6 year olds
    IDEA: a staircase of colored keys; each lesson is one step up
@@ -120,7 +121,17 @@ h1{font-size:clamp(30px,4.5vw,46px)}h2{font-size:24px}h3{font-size:20px}
 .trail{display:flex;gap:8px;flex-wrap:wrap}.trail .dot{width:40px;height:40px;font-size:16px;opacity:1}
 @media(max-width:560px){.lab{width:24px;height:24px;font-size:13px}.kb.full .lab{width:20px;height:20px;font-size:11px}.kb.full .w{margin:0 1px}}
 @media(max-height:500px){.lesson{height:100dvh;min-height:0}.lesson .spacer{min-height:0}.lhead small,.lesson .hand{display:none}.track{flex:none;padding:8px max(3vw,14px) 22px}.dot small{bottom:-19px}.ear,.hintt{font-size:15px;margin:0;line-height:1.3}.dot{width:38px;height:38px;font-size:16px}.big{font-size:22px}.kb{height:max(130px,41dvh)}.freehead{padding-block:8px}.bignote{font-size:36px}}
-.freewrap{display:flex;flex-direction:column;min-height:100dvh}.free{display:flex;flex-direction:column;flex:1}
+.freewrap{display:flex;flex-direction:column;height:100dvh}.free{display:flex;flex-direction:column;flex:1;min-height:0}
+/* Every key stays on the screen. The keyboard gets shorter when there is less room, and the words above it move closer together. */
+.lesson{height:100dvh;min-height:0}.lesson>*,.free>*{flex:none}.lesson>.spacer,.free>.spacer{flex:1 1 0;min-height:0}
+.lesson>.kbwrap,.free>.kbwrap{flex:0 1 clamp(176px,38vh,300px);min-height:112px}.kbwrap .kb{height:100%}
+@media(max-height:700px){.track{padding:14px max(3vw,14px) 26px}.lesson .hand{width:auto;height:96px}.lhead{padding-block:6px}.hintt,.ear{margin-top:2px}}
+@media(max-height:600px) and (max-width:560px){.lhead{gap:6px 8px}.lhead h2{font-size:18px}.lhead h2 small{display:none}.lhead :is(.btn,.hubl){min-height:42px;padding-block:4px}.lesson .hand{display:none}.big{font-size:22px}.dot{width:42px;height:42px}}
+@media(max-height:500px){.track{padding-top:12px;padding-bottom:22px}.lesson>.kbwrap{min-height:104px}.lhead .btn,.lhead .hubl{min-height:42px;padding-block:4px}}
+@media(max-height:500px) and (min-width:561px) and (max-width:780px){.lhead{gap:8px}.lhead .hubl{padding-inline:10px}.lhead .hubl:first-child span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}.lhead .btn{padding-inline:10px;font-size:15px;flex:none}.lhead h2{white-space:nowrap;font-size:16px}}
+@media(max-height:500px) and (min-width:561px){.lhead h2{white-space:nowrap}.mid{top:57%;font-size:11px}}
+@media(max-height:340px){.lesson>.kbwrap{min-height:92px}.kbwrap .lab{width:24px;height:24px}.w{padding-bottom:9px}}
+@media(max-height:560px){.band:has(.hero){padding-block:10px}.hero .big2{display:none}.hero .mt{margin-top:8px}.players{margin:10px 0}.player{flex-direction:row;padding:8px 16px;gap:10px;flex-wrap:wrap}.player .av{width:48px;height:48px;font-size:28px}.stairs{max-height:30vh}}
 </style>
 
 <style>
