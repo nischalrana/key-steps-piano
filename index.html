@@ -284,7 +284,9 @@ function settle(){
  return now}
 // MINE stays null if the browser refuses to save. Then nobody's players are shown.
 let MINE=null;if(!DEMO)try{MINE=settle()}catch(e){}
-const ours=()=>{try{return !!DEMO||(MINE!==null&&signedIn()===MINE&&localStorage.getItem(OWN)===MINE)}catch(e){return false}};
+// The Back button can bring this page back just as it was left, before newer practice was saved. From the moment it is left, such a page may not save. If it comes back, it starts again.
+let stale=false;
+const ours=()=>{try{return !stale&&(!!DEMO||(MINE!==null&&signedIn()===MINE&&localStorage.getItem(OWN)===MINE))}catch(e){return false}};
 // The family changed while this page was open: start again with the right players.
 const follow=()=>{if(DEMO||MINE===null||ours())return false;location.reload();return true};
 let S=null;if(DEMO||MINE!==null)try{S=checked(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
@@ -294,9 +296,9 @@ S.settings=Object.assign({},DEF,S.settings);
 if(S.settings.micSens){S.settings.micTrig={low:20,med:6,high:2.5}[S.settings.micSens]||6;delete S.settings.micSens}
 const fix=p=>{for(const k of ['prog','days','miss'])p[k]=p[k]||{};for(const k of ['stickers','badges','log'])p[k]=p[k]||[];return p};
 S.profiles.forEach(fix);
-const store=()=>{if(DEMO&&demoId()!==DEMO)return;try{if(!DEMO&&(MINE===null||localStorage.getItem(OWN)!==MINE))return;localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const store=()=>{if(stale)return;if(DEMO&&demoId()!==DEMO)return;try{if(!DEMO&&(MINE===null||localStorage.getItem(OWN)!==MINE))return;localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const fam=()=>window.KeySteps||{};
-const save=now=>{keepPart();store();if(fam().onSave)fam().onSave(now===true)};
+const save=now=>{if(stale)return;keepPart();store();if(fam().onSave)fam().onSave(now===true)};
 
 let cur=null,view='',L=null,lastAct=0,parentOK=false,gate=null,pSel=null,pendingImport=null;
 const st=(p,id)=>(p.prog[id]||{}).stars||0;
@@ -645,8 +647,8 @@ let ticks=0;
 setInterval(()=>{if(!cur||!(view==='lesson'||view==='free')||document.hidden||Date.now()-lastAct>60000)return;const k=today();cur.days[k]=(cur.days[k]||0)+1;if(view==='free'&&timeUp()){save();return rest()}
  if(++ticks%10===0){save();const g=$('#goal');if(g){const t=cur.days[k],G=S.settings.goal*60;g.innerHTML=`<span>Today: ${fmt(t)} of ${S.settings.goal} min</span><i><b style="width:${Math.min(100,t/G*100)}%"></b></i>`}}},1000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();hush()}else follow()});
-addEventListener('storage',e=>{if(e.key==='fam:uid'||e.key===OWN||e.key===null)follow()});addEventListener('pageshow',e=>{if(e.persisted)follow()});
-addEventListener('pagehide',()=>{save(true);hush()});
+addEventListener('storage',e=>{if(e.key==='fam:uid'||e.key===OWN||e.key===null)follow()});addEventListener('pageshow',e=>{if(e.persisted){stale=true;location.reload()}});
+addEventListener('pagehide',e=>{save(true);hush();if(e.persisted)stale=true});
 
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 /* A new version replaces the open page by itself, but only on the player screen. */
