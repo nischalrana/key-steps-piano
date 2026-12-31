@@ -1,7 +1,7 @@
-const C='keysteps-v27';
+const C='keysteps-v28';
 const FILES=['./','./index.html','./sync.js','./manifest.json','./icon.svg','./icon-192.png','./icon-512.png','./fonts/fredoka-latin.woff2','./fonts/fredoka-latin-ext.woff2'];
 // Shared with the Family Hub. Nice to have offline, but Key Steps installs fine without them.
-const HUB=['store.js','games.js','screen.js', 'fit.js', 'fit.css','nozoom.js','cloud.js','config.js','firebase-bundle.js','lock.js','lock.css','unlock.js'].map(f=>'../family-hub/shared/'+f);
+const HUB=['store.js','games.js','screen.js', 'fit.js', 'fit.css','nozoom.js','cloud.js','config.js','firebase-bundle.js','lock.js','lock.css','unlock.js'].map(f=>'../family-hub/shared/'+f).concat('../family-hub/chores/logic.js');
 // Some hosts send index.html on to the folder's own address. A browser refuses a saved copy that was sent on, so keep a plain one.
 const plain=r=>r.redirected?new Response(r.body,{status:r.status,headers:r.headers}):r;
 const get=async(c,f)=>{const r=await fetch(new Request(f,{cache:'reload'}));if(!r.ok)throw Error(f);await c.put(f,plain(r))};
