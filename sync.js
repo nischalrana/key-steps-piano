@@ -7,13 +7,15 @@
      _o  what other devices had added the last time things were matched
      _d  the name this device used in the hub then. The hub changes it at sign-out */
 const KS = window.KeySteps, HUB = '../family-hub/';
-let hub, cloud;
+let hub, cloud, chores;
 try {
   hub = await import(HUB + 'shared/store.js');
   cloud = await import(HUB + 'shared/cloud.js');
 } catch { hub = null; }
 // The parents' PIN or pattern. Without it, Key Steps keeps its multiplication question.
 if (hub && KS) try { const u = await import(HUB + 'shared/unlock.js'); KS.askParent = u.askParent; } catch {}
+// Chores first, and games a child does not see. An older hub has the same file.
+if (hub && KS) try { chores = await import(HUB + 'chores/logic.js'); } catch {}
 if (hub && KS) start();
 
 function start() {
@@ -97,11 +99,13 @@ function start() {
     return kids().filter(k => links()[k.id] === KS.player).map(k => k.id);
   }, () => KS.played), () => {}); // an older hub does not have it
   KS.limit = () => hub.settings().limitPiano || 0;
+  KS.gate = pid => { const k = kids().find(k => links()[k.id] === pid); return k && chores ? chores.games(k.id, 'piano') : {open: true}; };
+  KS.guarded = () => !!KS.limit() || !!chores && kids().some(k => { const s = chores.setOf(k.id); return s.games !== 'show' || s.off.includes('piano'); });
 
   let busy = false;
   function matchAll() {
     if (busy || !KS.ours()) return; busy = true;   // never mix two families' players
-    try {
+    try { KS.fresh?.(); // what another tab saved comes first
       for (const k of kids()) { let l = links()[k.id]; if (l === '-') continue; let p = profile(l);
         if (!p) p = KS.S.profiles.find(x => !linkedIds().includes(x.id) && x.name.trim().toLowerCase() === k.name.trim().toLowerCase());
         // A new device with no players of its own gets the family's piano players by itself.

@@ -291,14 +291,34 @@ let stale=false;
 const ours=()=>{try{return !stale&&(!!DEMO||(MINE!==null&&signedIn()===MINE&&localStorage.getItem(OWN)===MINE))}catch(e){return false}};
 // The family changed while this page was open: start again with the right players.
 const follow=()=>{if(DEMO||MINE===null||ours())return false;location.reload();return true};
-let S=null;if(DEMO||MINE!==null)try{S=checked(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+let seen=null,S=null;if(DEMO||MINE!==null)try{S=checked(JSON.parse(seen=localStorage.getItem(KEY)))}catch(e){}
 if(!S||!Array.isArray(S.profiles))S={profiles:[],settings:{}};
 const DEF={voice:'',rate:.85,speak:true,labels:true,strict:false,unlockAll:false,goal:10,midiOk:false,micOn:false,micTrig:6};
 S.settings=Object.assign({},DEF,S.settings);
 if(S.settings.micSens){S.settings.micTrig={low:20,med:6,high:2.5}[S.settings.micSens]||6;delete S.settings.micSens}
 const fix=p=>{for(const k of ['prog','days','miss'])p[k]=p[k]||{};for(const k of ['stickers','badges','log'])p[k]=p[k]||[];return p};
 S.profiles.forEach(fix);
-const store=()=>{if(stale)return;if(DEMO&&demoId()!==DEMO)return;try{if(!DEMO&&(MINE===null||localStorage.getItem(OWN)!==MINE))return;localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+/* Key Steps may be open in a second tab or window, which saves to the same place. "seen" is what this page last read or saved.
+   When the saved copy is no longer that, another page saved in the meantime, so this page first takes that in and adds only what
+   it did itself since (compared with "base"). Without this, an old page would put its old numbers over a lesson just finished. */
+let base=JSON.stringify(S);
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const added=(o,was,now)=>{for(const k in now){const n=now[k]-(was[k]||0);if(n>0)o[k]=(o[k]||0)+n}};
+function mix(p,was,o){ // p as it is on this page, p as it was at "base", and the saved one, which gets this page's changes
+ for(const id in p.prog){const a=p.prog[id],w=was.prog[id]||{};if(same(a,w))continue;const t=o.prog[id]||{};o.prog[id]={stars:Math.max(t.stars||0,a.stars||0),best:Math.max(t.best||0,a.best||0),plays:(t.plays||0)+Math.max(0,(a.plays||0)-(w.plays||0)),last:(t.last||'')>(a.last||'')?t.last:a.last}}
+ added(o.days,was.days,p.days);added(o.miss,was.miss,p.miss);
+ for(const b of p.badges)if(!was.badges.includes(b)&&!o.badges.includes(b))o.badges.push(b);
+ const old=was.log.map(r=>JSON.stringify(r));o.log=p.log.filter(r=>{const i=old.indexOf(JSON.stringify(r));if(i<0)return true;old.splice(i,1);return false}).concat(o.log).slice(0,60);
+ o.stickers=STK.slice(0,Math.max(o.stickers.length,Math.min(STK.length,Object.values(o.prog).filter(x=>x.stars>=3).length)));
+ for(const k of new Set([...Object.keys(p),...Object.keys(was)]))if(!['prog','days','miss','badges','log','stickers','_o'].includes(k)&&!same(p[k],was[k])){if(p[k]===undefined)delete o[k];else o[k]=p[k]}
+ return o}
+const fresh=()=>{if(!ours()||(DEMO&&demoId()!==DEMO))return false;let t,d;try{t=localStorage.getItem(KEY);if(t===seen||!t)return false;d=checked(JSON.parse(t))}catch(e){return false}if(!d||!Array.isArray(d.profiles))return false;
+ const b=JSON.parse(base),was=id=>b.profiles.find(p=>p.id===id);d.profiles.forEach(fix);
+ const list=d.profiles.filter(o=>!was(o.id)||S.profiles.some(p=>p.id===o.id)).map(o=>{const p=S.profiles.find(p=>p.id===o.id);if(!p)return o;const n=was(o.id)?mix(p,was(o.id),o):o;for(const k in p)delete p[k];return Object.assign(p,n)}); // the same object, so a lesson being played goes on
+ S.profiles=list.concat(S.profiles.filter(p=>!was(p.id)&&!list.includes(p)));
+ for(const k in {...d.settings,...S.settings})if(same(S.settings[k],b.settings[k])&&d.settings&&k in d.settings)S.settings[k]=d.settings[k];
+ seen=t;base=JSON.stringify(S);if(cur&&!S.profiles.includes(cur)){cur=null;L=null;go('profiles')}return true};
+const store=()=>{if(stale)return;if(DEMO&&demoId()!==DEMO)return;try{if(!DEMO&&(MINE===null||localStorage.getItem(OWN)!==MINE))return;fresh();const t=JSON.stringify(S);localStorage.setItem(KEY,t);seen=base=t}catch(e){}};
 const fam=()=>window.KeySteps||{};
 const save=now=>{if(stale)return;keepPart();store();if(fam().onSave)fam().onSave(now===true)};
 
@@ -494,17 +514,24 @@ function buildItems(l){
  return seq(l.notes,l.oct)}
 /* The daily limit from the Family Hub's Parents tab. It stops a new lesson from starting, never one in progress. */
 let more=0;
-const timeUp=()=>{const m=cur&&fam().limit?fam().limit():0;return !!m&&(cur.days[today()]||0)/60>=m+more};
+/* The hub's Parents tab can keep games closed, or closed until a child's chores are done. The piano follows that too, for players
+   matched to a child. Like the other games, it only stops something new from starting, and a grown-up can open it from here. */
+let opened=false;
+function closed(){const g=!opened&&cur&&fam().gate?fam().gate(cur.id):null;if(!g||g.open)return false;const t=g.hide?'Games are closed today.':'Chores first, then games.';if(view!=='home')go('home');
+ showOv(`<div class="res"><h2>${t}</h2><p class="big2">${g.left?g.left+' to go. ':''}The piano will wait for you.</p><div class="acts"><button class="btn go" data-act="closeov">OK</button><button class="btn" data-act="openup">Grown-up: open for now</button></div><div class="quietl"><a href="../family-hub/">FridgeFort</a></div></div>`,'rest');say(t);return true}
+const timeUp=()=>{fresh();const m=cur&&fam().limit?fam().limit():0;return !!m&&(cur.days[today()]||0)/60>=m+more};
 function rest(){go('home');const t='Great playing today! Your fingers did a wonderful job. Time for a break.';showOv(`<div class="res"><h2>Time for a break</h2><p class="big2">${t}</p><div class="acts"><button class="btn go" data-act="closeov">All done</button><button class="btn" data-act="more">Grown-up: 10 more minutes</button></div><div class="quietl"><a href="../family-hub/">FridgeFort</a></div></div>`,'rest');say(t)}
 /* Read straight from this device, so the page is locked even before the Family Hub part has loaded. */
 const locked=()=>{try{const r=JSON.parse(localStorage.getItem(PRE+'fam:doc:lock'));return !!(r&&!r.x&&r.d&&r.d.hash)}catch(e){return false}};
 async function parent(){if(fam().askParent)return fam().askParent();showOv(`<div class="res"><h2>Still loading</h2><p>The FridgeFort PIN or pattern isn't ready yet. Check the connection and try again.</p><div class="acts"><button class="btn go" data-act="closeov">OK</button></div></div>`);return false}
-async function askMore(){if(fam().askParent||locked()){if(await parent()){more+=10;hideOv()}return}const a=12+rnd(7),b=6+rnd(3);showOv(`<form class="res" id="mf" data-x="${a*b}"><h2>Grown-ups only</h2><label>What is ${a} × ${b}?<input id="ma" inputmode="numeric" autocomplete="off" required></label><div class="acts"><button class="btn go">OK</button><button type="button" class="btn" data-act="closeov">Back</button></div></form>`,'rest')}
+async function askMore(){if(fam().askParent||locked()){if(await parent()){more+=10;hideOv()}return}sum()}
+// A question only a grown-up can answer quickly, for a family without a PIN or pattern.
+function sum(then=''){const a=12+rnd(7),b=6+rnd(3);showOv(`<form class="res" id="mf" data-x="${a*b}" data-then="${then}"><h2>Grown-ups only</h2><label>What is ${a} × ${b}?<input id="ma" inputmode="numeric" autocomplete="off" required></label><div class="acts"><button class="btn go">OK</button><button type="button" class="btn" data-act="closeov">Back</button></div></form>`,'rest')}
 /* A lesson left partway is kept with the player on this device, so leaving never loses the place. */
 function keepPart(){if(!L||!cur||L.done)return;if(L.i>=L.items.length)return finish();
  if(L.i)cur.part={id:L.les.id,items:L.items,i:L.i,ok:L.ok,miss:L.miss,first:L.first};else if(L.fresh&&cur.part&&cur.part.id===L.les.id)delete cur.part}
 const partOf=id=>{const p=cur&&cur.part,l=p&&ALL.find(x=>x.id===p.id);return l&&(!id||p.id===id)&&Array.isArray(p.items)&&p.i>0&&p.i<p.items.length&&unlocked(l)?p:null};
-function openLesson(id){const l=ALL.find(x=>x.id===id);if(!l||!unlocked(l))return;if(timeUp())return rest();stopDemo();L={les:l,items:buildItems(l),i:0,first:true,ok:0,miss:0,done:false,demo:false,started:false};lastAct=Date.now();hideOv();go('lesson');intro()}
+function openLesson(id){const l=ALL.find(x=>x.id===id);if(!l||!unlocked(l)||closed())return;if(timeUp())return rest();if(!cur)return;stopDemo();L={les:l,items:buildItems(l),i:0,first:true,ok:0,miss:0,done:false,demo:false,started:false};lastAct=Date.now();hideOv();go('lesson');intro()}
 function intro(){const l=L.les,p=partOf(l.id);if(p){const t='Welcome back! Keep going from where you stopped?';showOv(`<div class="res"><h2>${esc(l.t)}</h2><p class="big2">${t}</p><div class="acts"><button class="btn" data-act="fresh">Start over</button><button class="btn go big" data-act="resume">Keep going</button></div>${ways()}</div>`,'intro');return say(t)}
  showOv(`<div class="res"><h2>${esc(l.t)}</h2>${l.find?'':handSVG(l.hand,0)}<p class="big2">${esc(l.intro)}</p><div class="acts">${l.find?'':'<button class="btn" data-act="listen">Listen first</button>'}<button class="btn go big" data-act="begin">Start</button></div>${ways()}</div>`,'intro');say(l.intro)}
 function begin(){hideOv();hush();L.started=true;L.fresh=true;L.spoke=false;lastAct=Date.now();updL();say(L.les.find?L.items[0].say:'Ready? Let\'s go!')}
@@ -526,7 +553,7 @@ function demo(){if(!L||L.les.find)return;hideOv();hush();stopDemo();L.demo=true;
  L.items.forEach((x,j)=>{tone(x.m,x.d*b*.9,t);L.timers.push(setTimeout(()=>{updL(j);flash(x.m,'good')},t*1000));t+=x.d*b});
  L.timers.push(setTimeout(()=>{if(!L)return;L.demo=false;L.timers=null;updL();if(!L.started){L.started=true;say('Now it\'s your turn!')}},t*1000+300))}
 function stopDemo(){if(L&&L.timers){L.timers.forEach(clearTimeout);L.timers=null;L.demo=false}}
-function finish(){if(!L||L.done)return;L.done=true;if(cur.part&&cur.part.id===L.les.id)delete cur.part;const l=L.les,n=L.items.length,pct=Math.round(L.ok/n*100),s=pct>=90?3:pct>=70?2:1,p=cur.prog[l.id]||{};
+function finish(){if(!L||L.done)return;fresh();if(!L)return;L.done=true;if(cur.part&&cur.part.id===L.les.id)delete cur.part;const l=L.les,n=L.items.length,pct=Math.round(L.ok/n*100),s=pct>=90?3:pct>=70?2:1,p=cur.prog[l.id]||{};
  const wasDone=unitDone(l.u),first3=s===3&&!(p.stars>=3);
  cur.prog[l.id]={stars:Math.max(p.stars||0,s),best:Math.max(p.best||0,pct),plays:(p.plays||0)+1,last:today()};
  let stk=null,badge=null;if(first3&&cur.stickers.length<STK.length){stk=STK[cur.stickers.length];cur.stickers.push(stk)}
@@ -606,6 +633,8 @@ addEventListener('popstate',()=>{const h=location.hash.slice(1);
  if(landing){const v=landing;landing=null;try{history.replaceState({d:DEEP[v],n:at().n},'','#'+v)}catch(e){}return}
  if(VIEWS[h]&&h!==view)go(h,h)});
 
+// A new player starts with a fresh day and no chores, so while a family uses limits or "after chores", a grown-up adds players.
+function guarded(){if(fam().guarded)return fam().guarded();try{const s=JSON.parse(localStorage.getItem(PRE+'fam:doc:settings'));return !!(s&&s.d&&s.d.limitPiano)||locked()}catch(e){return locked()}}
 function newPlayer(){const i=S.profiles.length;showOv(`<form class="res" id="npf"><h2>New player</h2><label>Name<input id="npn" maxlength="20" required autocomplete="off"></label>
  <b>Pick an animal</b><div class="choices" data-g="av">${AVS.map((a,j)=>`<button type="button" class="ch ${j===i%AVS.length?'sel':''}" data-act="choose" data-v="${a}" aria-label="Animal ${j+1}">${a}</button>`).join('')}</div>
  <b>Pick a color</b><div class="choices" data-g="col">${PCOL.map((c,j)=>`<button type="button" class="ch ${j===i%PCOL.length?'sel':''}" data-act="choose" data-v="${c}" style="background:${c}" aria-label="Color ${j+1}"></button>`).join('')}</div>
@@ -615,10 +644,10 @@ const ACT={
  pick:b=>{cur=S.profiles.find(p=>p.id===b.dataset.id);audio();if(IN.perm==='granted'&&!IN.mic&&!IN.names.length&&!EMBED)S.settings.micOn=true;if(S.settings.midiOk&&!IN.acc)connectMidi();if(S.settings.micOn&&!IN.mic)toggleMic();go('home')},
  resume:()=>{const p=partOf(L.les.id);if(!p)return begin();stopDemo();Object.assign(L,{items:p.items,i:p.i,ok:p.ok,miss:p.miss,first:p.first,started:true,spoke:false});hideOv();hush();lastAct=Date.now();updL();ACT.sayagain()},
  fresh:()=>{delete cur.part;save();intro()},
- newp:newPlayer, closeov:()=>{const k=$('#ov').dataset.kind;hideOv();if(k==='conn'&&view==='home')render()}, switch:()=>go('profiles'), nav:b=>b.dataset.v==='free'&&timeUp()?rest():go(b.dataset.v), more:askMore, unlock:async()=>{if(await parent()&&view==='grownups'){parentOK=true;gate=null;pSel=cur?cur.id:null;render()}}, back:()=>go('profiles'),
+ newp:async()=>{if(guarded()){if(!locked())return sum('new');if(!await parent())return}newPlayer()}, closeov:()=>{const k=$('#ov').dataset.kind;hideOv();if(k==='conn'&&view==='home')render()}, switch:()=>go('profiles'), nav:b=>{if(b.dataset.v==='free'){if(closed())return;if(timeUp())return rest()}go(b.dataset.v)},openup:async()=>{if(await parent()){opened=true;hideOv()}}, more:askMore, unlock:async()=>{if(await parent()&&view==='grownups'){parentOK=true;gate=null;pSel=cur?cur.id:null;render()}}, back:()=>go('profiles'),
  choose:b=>{b.parentElement.querySelectorAll('.ch').forEach(x=>x.classList.toggle('sel',x===b))},
  open:b=>openLesson(b.dataset.id), begin, listen:demo,
- restart:()=>{if(!L)return;if(L.done&&timeUp())return rest();stopDemo();const l=L.les;hideOv();L={les:l,items:buildItems(l),i:0,first:true,ok:0,miss:0,done:false,demo:false,started:true,fresh:true};render();if(l.find)say(L.items[0].say)},
+ restart:()=>{if(!L)return;if(L.done&&closed())return;if(L.done&&timeUp())return rest();stopDemo();const l=L.les;hideOv();L={les:l,items:buildItems(l),i:0,first:true,ok:0,miss:0,done:false,demo:false,started:true,fresh:true};render();if(l.find)say(L.items[0].say)},
  sayagain:()=>{if(!L)return;const it=L.items[L.i];if(!L.started)return say(L.les.intro);say(it&&it.m!=null?'Finger '+it.f+'. Note '+nm(it.m)+'.':it?it.say:'')},
  tryvoice:()=>say('Hi there! I\'m so happy you\'re here. Let\'s play the piano together!',true),voice:()=>{hush();voiceOv()},conn:connOv, midi:connectMidi, mic:toggleMic, autocal:autoCal, trigreset:()=>{setTrig(6);calMsg('Back to the default sensitivity.')},
  mtest:()=>{IN.test={ok:{},wrong:[]};const r=document.getElementById('mtestrow');if(r)r.innerHTML=testRow();calMsg(IN.mic?'Play C, D, E, F, G slowly, one at a time.':'Tap Use microphone first, then play C, D, E, F, G.')},
@@ -628,14 +657,14 @@ const ACT={
  export:()=>{const txt=JSON.stringify(S);try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download='key-steps-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove()}catch(e){}
   showOv(`<div class="res"><h2>Backup</h2><p>A backup file was saved to Downloads. If it wasn't, copy this text and keep it somewhere safe.</p><textarea readonly id="bk">${esc(txt)}</textarea><div class="acts"><button class="btn" data-act="copybk">Copy</button><button class="btn go" data-act="closeov">Done</button></div></div>`)},
  copybk:b=>{try{navigator.clipboard.writeText($('#bk').value).then(()=>b.textContent='Copied',()=>{$('#bk').select()})}catch(e){$('#bk').select()}},
- doimport:()=>{if(!pendingImport)return;S=pendingImport;S.settings=Object.assign({},DEF,S.settings);S.profiles.forEach(fix);pendingImport=null;cur=null;pSel=null;save(true);hideOv();render()}
+ doimport:()=>{if(!pendingImport)return;S=pendingImport;S.settings=Object.assign({},DEF,S.settings);S.profiles.forEach(fix);pendingImport=null;cur=null;pSel=null;try{seen=localStorage.getItem(KEY)}catch(e){}save(true);hideOv();render()}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=ACT[b.dataset.act];if(f){e.preventDefault();f(b,e)}});
 document.addEventListener('pointerdown',e=>{const k=e.target.closest('.kb [data-m]');if(!k)return;e.preventDefault();const m=+k.dataset.m;tone(m);note(m,'touch')});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
  if(f.id==='npf'){const name=$('#npn').value.trim();if(!name)return;const av=f.querySelector('[data-g=av] .sel'),c=f.querySelector('[data-g=col] .sel');
   const p=fix({id:Date.now().toString(36)+rnd(999),name,avatar:av?av.dataset.v:AVS[0],color:c?c.dataset.v:PCOL[0],created:today()});S.profiles.push(p);save();hideOv();render()}
- if(f.id==='mf'){if($('#ma').value.trim()===f.dataset.x){more+=10;hideOv()}else{$('#ma').value='';$('#ma').focus()}}
+ if(f.id==='mf'){if($('#ma').value.trim()===f.dataset.x){hideOv();if(f.dataset.then)newPlayer();else more+=10}else{$('#ma').value='';$('#ma').focus()}}
  if(f.id==='gf'){if(+$('#ga').value===gate.a*gate.b){parentOK=true;gate=null;pSel=cur?cur.id:null;render()}else{gate={a:3+rnd(7),b:4+rnd(6)};render();$('#gm').textContent='Not quite. Try this one.'}}});
 document.addEventListener('input',e=>{if(e.target.id==='trig')setTrig(posTrig(+e.target.value))});
 document.addEventListener('change',e=>{const t=e.target;
@@ -648,8 +677,10 @@ document.addEventListener('change',e=>{const t=e.target;
 let ticks=0;
 setInterval(()=>{if(!cur||!(view==='lesson'||view==='free')||document.hidden||Date.now()-lastAct>60000)return;const k=today();cur.days[k]=(cur.days[k]||0)+1;if(view==='free'&&timeUp()){save();return rest()}
  if(++ticks%10===0){save();const g=$('#goal');if(g){const t=cur.days[k],G=S.settings.goal*60;g.innerHTML=`<span>Today: ${fmt(t)} of ${S.settings.goal} min</span><i><b style="width:${Math.min(100,t/G*100)}%"></b></i>`}}},1000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){save();hush()}else follow()});
-addEventListener('storage',e=>{if(e.key==='fam:uid'||e.key===OWN||e.key===null)follow()});addEventListener('pageshow',e=>{if(e.persisted){stale=true;location.reload()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){save();hush()}else if(!follow()&&fresh()&&calm())render()});
+// Another tab saved newer practice.
+const calm=()=>['profiles','home','stickers'].includes(view)&&$('#ov').hidden;
+addEventListener('storage',e=>{if(e.key==='fam:uid'||e.key===OWN||e.key===null)follow();else if(e.key===KEY&&fresh()&&calm())render()});addEventListener('pageshow',e=>{if(e.persisted){stale=true;location.reload()}});
 addEventListener('pagehide',e=>{save(true);hush();if(e.persisted)stale=true});
 
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
@@ -657,7 +688,7 @@ try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serv
 try{const sw=navigator.serviceWorker,had=sw&&sw.controller;if(had)sw.addEventListener('controllerchange',()=>{if(view==='profiles'&&$('#ov').hidden)location.reload()})}catch(e){}
 go(location.hash.slice(1)==='grownups'?'grownups':'profiles');
 // What sync.js may use.
-window.KeySteps={demo:DEMO,ours,follow,get S(){return S},get view(){return view},get open(){return parentOK},get player(){return cur&&cur.id},get played(){return lastAct},overlay:()=>!$('#ov').hidden,render,store,fix,STK,AVS,PCOL};
+window.KeySteps={demo:DEMO,ours,follow,fresh,get S(){return S},get view(){return view},get open(){return parentOK},get player(){return cur&&cur.id},get played(){return lastAct},overlay:()=>!$('#ov').hidden,render,store,fix,STK,AVS,PCOL};
 }
 </script>
 <script type="module" src="sync.js"></script>
