@@ -12,6 +12,8 @@ try {
   hub = await import(HUB + 'shared/store.js');
   cloud = await import(HUB + 'shared/cloud.js');
 } catch { hub = null; }
+// The hub's files open from its saved set, so look for a newer set here too, for a device that only ever opens the piano.
+try { navigator.serviceWorker?.getRegistration(new URL(HUB, location.href).href).then(r => r?.update()).catch(() => {}); } catch {}
 // The parents' PIN or pattern. Without it, Key Steps keeps its multiplication question.
 if (hub && KS) try { const u = await import(HUB + 'shared/unlock.js'); KS.askParent = u.askParent; } catch {}
 // Chores first, and games a child does not see. An older hub has the same file.
