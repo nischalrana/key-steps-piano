@@ -263,7 +263,9 @@ const ALL=[];U.forEach(u=>u.lessons.forEach(l=>{l.u=u;l.hand=l.hand||u.hand||'R'
 
 /* ---------- saved data ---------- */
 /* While the Family Hub is showing a demo family, players are read and saved under "demo:" so the real ones are never touched. */
-const demoId=()=>{try{const d=JSON.parse(localStorage.getItem('hubdemo'));return d&&d.setup&&d.until>Date.now()&&d.id||''}catch(e){return ''}};
+const demoId=()=>{try{const d=JSON.parse(localStorage.getItem('hubdemo'));return d&&d.setup&&(d.trial||d.until>Date.now())&&d.id||''}catch(e){return ''}};
+/* A family's trial that has ended opens nothing until a grown-up enters a code in the hub. The hub's shared/paid.js has the same rule. */
+try{const t=JSON.parse(localStorage.getItem('hubdemo')).trial;if(t&&!t.key&&((t.end&&Math.max(Date.now(),t.seen||0)>=t.end)||(t.test&&Math.abs(Date.now()-t.test)<864e5)))location.replace('../family-hub/')}catch(e){}
 const DEMO=demoId(),PRE=DEMO?'demo:':'',KEY=PRE+'keysteps.v1';
 const AVS=['🐻','🐰','🦊','🐶','🐱','🐼','🦁','🐸'];
 const PCOL=['#2a9df4','#e8443a','#35a84a','#f28c28','#7b5cd6','#d9479a'];
